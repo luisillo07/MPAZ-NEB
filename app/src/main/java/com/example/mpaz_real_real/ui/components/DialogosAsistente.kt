@@ -2,16 +2,19 @@ package com.example.mpaz_real_real.ui.components
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -23,13 +26,6 @@ import com.example.mpaz_real_real.ui.theme.RosaFondo
 import com.example.mpaz_real_real.ui.utils.colorFondoEstado
 import com.example.mpaz_real_real.ui.utils.colorTextoEstado
 
-// Mensajes (diálogos) de las pantallas del asistente, con el mismo estilo que las tarjetas: borde
-// negro fino y esquinas iguales. Cada tipo de mensaje tiene su color de fondo (pastel fijo, igual
-// en modo claro y oscuro, por eso el texto es siempre negro) y una etiqueta blanca arriba:
-//   - Aviso (color de la materia) · Listo (verde) · Error (rosa) · Confirmar (celeste)
-// Los de la pantalla del docente siguen usando DialogoMensaje.
-
-// Base común: la tarjeta con la etiqueta, el título y el contenido que se le pase.
 @Composable
 private fun DialogoTarjeta(
     etiqueta: String,
@@ -55,7 +51,6 @@ private fun DialogoTarjeta(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Etiqueta blanca (píldora) con el tipo de mensaje.
                 Surface(color = Color.White, shape = CircleShape) {
                     Text(
                         text = etiqueta,
@@ -76,8 +71,6 @@ private fun DialogoTarjeta(
     }
 }
 
-// Mensaje corto con un botón "OK". Sirve para avisos (por ejemplo "Actividad no disponible", con
-// el color de la materia como fondo) y para errores (fondo rosa, etiqueta roja).
 @Composable
 fun DialogoAviso(
     titulo: String,
@@ -99,7 +92,6 @@ fun DialogoAviso(
     }
 }
 
-// Mensaje de error: fondo rosa claro y etiqueta roja.
 @Composable
 fun DialogoError(
     titulo: String,
@@ -116,8 +108,6 @@ fun DialogoError(
     )
 }
 
-// Mensaje de éxito al asignar una actividad: fondo verde claro y el código temporal en grande,
-// con el botón para copiarlo.
 @Composable
 fun DialogoAsignada(
     codigo: String,
@@ -135,8 +125,6 @@ fun DialogoAsignada(
     }
 }
 
-// Pregunta con dos botones (por ejemplo "Cancelar" y "Salir"): fondo celeste. Tocar fuera del
-// mensaje equivale a cancelar.
 @Composable
 fun DialogoConfirmar(
     titulo: String,
@@ -144,12 +132,15 @@ fun DialogoConfirmar(
     textoConfirmar: String,
     textoCancelar: String,
     onConfirmar: () -> Unit,
-    onCancelar: () -> Unit
+    onCancelar: () -> Unit,
+    etiqueta: String = "Confirmar",
+    colorEtiqueta: Color = Color.Black,
+    fondo: Color = CelesteFondo
 ) {
     DialogoTarjeta(
-        etiqueta = "Confirmar",
-        colorEtiqueta = Color.Black,
-        fondo = CelesteFondo,
+        etiqueta = etiqueta,
+        colorEtiqueta = colorEtiqueta,
+        fondo = fondo,
         titulo = titulo,
         onCerrar = onCancelar
     ) {
@@ -160,6 +151,70 @@ fun DialogoConfirmar(
         ) {
             BotonCatalogo(textoCancelar, onCancelar, Modifier.weight(1f))
             BotonCatalogo(textoConfirmar, onConfirmar, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+fun DialogoDesactivar(
+    nombre: String,
+    onConfirmar: () -> Unit,
+    onCancelar: () -> Unit
+) {
+    DialogoConfirmar(
+        titulo = "¿Desactivar la actividad?",
+        mensaje = "«$nombre» dejará de aparecer para los estudiantes. Puedes volver a activarla cuando quieras.",
+        textoConfirmar = "Desactivar",
+        textoCancelar = "Cancelar",
+        onConfirmar = onConfirmar,
+        onCancelar = onCancelar,
+        etiqueta = "Desactivar"
+    )
+}
+
+@Composable
+fun DialogoListo(
+    titulo: String,
+    mensaje: String,
+    onCerrar: () -> Unit
+) {
+    DialogoAviso(
+        titulo = titulo,
+        mensaje = mensaje,
+        fondo = colorFondoEstado("finalizada"),
+        onCerrar = onCerrar,
+        etiqueta = "Listo",
+        colorEtiqueta = colorTextoEstado("finalizada")
+    )
+}
+
+@Composable
+fun DialogoAlerta(
+    titulo: String,
+    mensaje: String,
+    onCerrar: () -> Unit
+) {
+    DialogoAviso(
+        titulo = titulo,
+        mensaje = mensaje,
+        fondo = colorFondoEstado("en desarrollo"),
+        onCerrar = onCerrar,
+        etiqueta = "Alerta",
+        colorEtiqueta = colorTextoEstado("en desarrollo")
+    )
+}
+
+@Composable
+fun DialogoEnviando(texto: String) {
+    DialogoTarjeta(
+        etiqueta = "Un momento",
+        colorEtiqueta = Color.Black,
+        fondo = CelesteFondo,
+        titulo = texto,
+        onCerrar = {}
+    ) {
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = Color.Black)
         }
     }
 }

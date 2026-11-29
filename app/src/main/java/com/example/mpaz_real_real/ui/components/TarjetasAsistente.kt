@@ -209,7 +209,8 @@ fun TarjetaResumenEstado(
     modifier: Modifier = Modifier,
     fondo: Color? = null,
     seleccionada: Boolean = false,
-    onClick: (() -> Unit)? = null
+    onClick: (() -> Unit)? = null,
+    compacta: Boolean = false
 ) {
     val forma = MaterialTheme.shapes.medium
     val grosorBorde by animateDpAsState(
@@ -227,7 +228,7 @@ fun TarjetaResumenEstado(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 2.dp, vertical = 12.dp),
+                .padding(horizontal = 2.dp, vertical = if (compacta) 6.dp else 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -239,7 +240,7 @@ fun TarjetaResumenEstado(
             Text(
                 text = if (cantidad == null) "--" else String.format("%02d", cantidad),
                 color = color,
-                fontSize = 28.sp,
+                fontSize = if (compacta) 22.sp else 28.sp,
                 fontWeight = FontWeight.Bold
             )
         }
