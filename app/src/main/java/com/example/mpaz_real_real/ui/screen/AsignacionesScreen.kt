@@ -36,6 +36,7 @@ import com.example.mpaz_real_real.ui.components.BotonCatalogo
 import com.example.mpaz_real_real.ui.components.DialogoAsignada
 import com.example.mpaz_real_real.ui.components.DialogoConfirmar
 import com.example.mpaz_real_real.ui.components.EncabezadoAsistente
+import com.example.mpaz_real_real.ui.components.EtiquetaFiltroActivo
 import com.example.mpaz_real_real.ui.components.TarjetaAsignacion
 import com.example.mpaz_real_real.ui.components.TarjetaResumenEstado
 import com.example.mpaz_real_real.ui.components.TarjetaVacia
@@ -119,20 +120,10 @@ fun AsignacionesScreen(
 
                 if (asistente.filtroEstado.isNotEmpty()) {
                     item {
-                        Surface(
-                            color = Beige,
-                            shape = CircleShape,
-                            modifier = Modifier
-                                .border(width = 1.dp, color = Color.Black, shape = CircleShape)
-                                .clickable { viewModel.onFiltroEstadoClick(asistente.filtroEstado) }
-                        ) {
-                            Text(
-                                text = "Mostrando: ${textoEstado(asistente.filtroEstado)}  ✕",
-                                color = Color.Black,
-                                style = MaterialTheme.typography.labelLarge,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                            )
-                        }
+                        EtiquetaFiltroActivo(
+                            texto = textoEstado(asistente.filtroEstado),
+                            onQuitar = { viewModel.onFiltroEstadoClick(asistente.filtroEstado) }
+                        )
                     }
                 }
 
