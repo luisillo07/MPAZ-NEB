@@ -39,6 +39,7 @@ import com.example.mpaz_real_real.ui.utils.colorCabecera
 import com.example.mpaz_real_real.ui.utils.colorFondo
 import com.example.mpaz_real_real.ui.utils.obtenerMedidasAsistente
 import com.example.mpaz_real_real.viewmodel.ActividadViewModel
+import com.example.mpaz_real_real.ui.components.MensajeError
 
 @Composable
 fun RetroalimentacionScreen(
@@ -160,6 +161,9 @@ fun RetroalimentacionScreen(
                         texto = "Guardar resumen del intento",
                         onClick = { lanzadorArchivo.launch("resumen_${actividad.codigo}.txt") }
                     )
+                }
+                estado.errorResumen?.let { mensaje ->
+                    MensajeError(texto = mensaje)
                 }
             }
         }

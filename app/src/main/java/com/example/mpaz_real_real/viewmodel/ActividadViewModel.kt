@@ -136,21 +136,26 @@ open class ActividadViewModel(
             if (asignacion != null && actividad != null) {
                 val preguntas = actividadDao.obtenerPreguntas(actividad.codigo)
                 val usados = resultadoDao.contarIntentos(codigoTemporal)
-                val enDesarrollo = asignacion.copy(
-                    estado = "en desarrollo",
-                    inicio = asignacion.inicio ?: System.currentTimeMillis(),
-                    intentoAbierto = true
-                )
-                asignacionDao.actualizarAsignacion(enDesarrollo)
                 _estado.value = ActividadUiState(
                     actividad = actividad,
-                    asignacion = enDesarrollo,
+                    asignacion = asignacion,
                     preguntas = preguntas,
                     respuestas = preguntas.map { null },
                     intentosUsados = usados
                 )
             }
         }
+    }
+
+    fun onComenzar() {
+        val asignacion = _estado.value.asignacion ?: return
+        val enDesarrollo = asignacion.copy(
+            estado = "en desarrollo",
+            inicio = asignacion.inicio ?: System.currentTimeMillis(),
+            intentoAbierto = true
+        )
+        _estado.update { it.copy(asignacion = enDesarrollo) }
+        viewModelScope.launch { asignacionDao.actualizarAsignacion(enDesarrollo) }
     }
 
     fun onAlternativaSeleccionada(posicion: Int) {
@@ -189,10 +194,11 @@ open class ActividadViewModel(
     }
 
 
-    fun onEnviar() {
+    fun onEnviar(): Boolean {
         val actual = _estado.value
-        val actividad = actual.actividad?: return
-        val asignacion = actual.asignacion ?: return
+        if (!actual.mostrarConfirmacion) return false
+        val actividad = actual.actividad ?: return false
+        val asignacion = actual.asignacion ?: return false
         val usados = actual.intentosUsados + 1
         val terminada = usados >= (actividad.intentosPermitidos ?: 0)
         val actualizada = asignacion.copy(
@@ -239,6 +245,7 @@ open class ActividadViewModel(
         if (!_estado.value.quedanIntentos) {
             buscarPokemon()
         }
+        return true
     }
 
     fun buscarPokemon() {
@@ -279,7 +286,8 @@ open class ActividadViewModel(
                 errorRespuesta = null,
                 indiceRetroalimentacion = 0,
                 pantallazoPregunta = null,
-                resumenGuardado = false
+                resumenGuardado = false,
+                errorResumen = null
             )
         }
     }
@@ -302,8 +310,10 @@ open class ActividadViewModel(
                         }
                     }
                 }
-                _estado.update { it.copy(resumenGuardado = true) }
+                _estado.update { it.copy(resumenGuardado = true, errorResumen = null) }
             } catch (e: Exception) {
+                println("Error al guardar el resumen: ${e.localizedMessage}")
+                _estado.update { it.copy(errorResumen = "No se pudo guardar el resumen. Inténtalo de nuevo.") }
             }
         }
     }

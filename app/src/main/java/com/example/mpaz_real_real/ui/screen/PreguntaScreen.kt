@@ -70,14 +70,15 @@ fun PreguntaScreen(
             }
         }
         val onEnviar: () -> Unit = {
-            viewModel.onEnviar()
-            val destino = if (viewModel.estado.value.quedanIntentos) {
-                Screen.QuedanIntentos.route
-            } else {
-                Screen.Retroalimentacion.route
-            }
-            navController.navigate(destino) {
-                popUpTo(Screen.Pregunta.route) { inclusive = true }
+            if (viewModel.onEnviar()) {
+                val destino = if (viewModel.estado.value.quedanIntentos) {
+                    Screen.QuedanIntentos.route
+                } else {
+                    Screen.Retroalimentacion.route
+                }
+                navController.navigate(destino) {
+                    popUpTo(Screen.Pregunta.route) { inclusive = true }
+                }
             }
         }
 
@@ -197,7 +198,7 @@ fun PreguntaScreen(
             DialogoConfirmar(
                 titulo = "¿Enviar tus respuestas?",
                 mensaje = "${estado.respondidas} de ${estado.preguntas.size} respondidas.\n" +
-                    "${estado.preguntas.size - estado.respondidas} sin responder.",
+                        "${estado.preguntas.size - estado.respondidas} sin responder.",
                 textoConfirmar = "Enviar",
                 textoCancelar = "Cambiar",
                 onConfirmar = onEnviar,

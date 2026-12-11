@@ -62,7 +62,7 @@ fun InstruccionesScreen(
         }
     } else {
         val onComenzar: () -> Unit = {
-            if (estado.intentosUsados > 0) viewModel.onReintentar()
+            viewModel.onComenzar()
             navController.navigate(Screen.Pregunta.route)
         }
         val esMatematica = actividad.modulo == "Matemática"

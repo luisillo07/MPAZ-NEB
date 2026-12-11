@@ -14,6 +14,7 @@ data class ActividadUiState(
     val mensajeRetroalimentacion: String = "",
     val pantallazoPregunta: Uri? = null,
     val resumenGuardado: Boolean = false,
+    val errorResumen: String? = null,
     val mensajePokemon: String? = null,
     val imagenPokemon: String? = null,
     val usuarioEstudiante: String = "",
