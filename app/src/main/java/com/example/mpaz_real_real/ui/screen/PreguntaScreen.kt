@@ -1,477 +1,209 @@
 package com.example.mpaz_real_real.ui.screen
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import com.example.mpaz_real_real.viewmodel.ActividadViewModel
-import androidx.navigation.NavController
-import com.example.mpaz_real_real.navigation.Screen
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import com.example.mpaz_real_real.model.ActividadUiState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.dp
-import androidx.compose.material3.Text
-import androidx.compose.ui.tooling.preview.Preview
-
-import com.example.mpaz_real_real.data.local.actividadesIniciales
-import com.example.mpaz_real_real.data.local.preguntasIniciales
-import com.example.mpaz_real_real.ui.theme.Mpaz_real_realTheme
-
 import androidx.compose.material3.Scaffold
-import com.example.mpaz_real_real.ui.components.EncabezadoActividad
-import com.example.mpaz_real_real.ui.utils.colorBoton
-import com.example.mpaz_real_real.ui.utils.colorFondo
-import com.example.mpaz_real_real.ui.utils.colorCabecera
-
-import com.example.mpaz_real_real.ui.components.BotonActividad
-
-import com.example.mpaz_real_real.ui.components.ContenedorTexto
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-
-import androidx.compose.foundation.layout.Column
-import com.example.mpaz_real_real.ui.components.AlternativaPregunta
-
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-
-import com.example.mpaz_real_real.ui.components.AvisoError
-import com.example.mpaz_real_real.ui.components.IndicadorAvance
-import com.example.mpaz_real_real.ui.components.VentanaConfirmacion
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import com.example.mpaz_real_real.ui.utils.obtenerWindowSizeClass
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
 import com.example.mpaz_real_real.model.alternativas
+import com.example.mpaz_real_real.navigation.Screen
+import com.example.mpaz_real_real.ui.components.AlternativaEstudiante
+import com.example.mpaz_real_real.ui.components.BarraAvance
+import com.example.mpaz_real_real.ui.components.BotonCatalogo
+import com.example.mpaz_real_real.ui.components.BotonEstudiante
+import com.example.mpaz_real_real.ui.components.DialogoConfirmar
+import com.example.mpaz_real_real.ui.components.DialogoSalirActividad
+import com.example.mpaz_real_real.ui.components.EncabezadoEstudiante
+import com.example.mpaz_real_real.ui.components.MensajeError
+import com.example.mpaz_real_real.ui.components.TarjetaEstudiante
+import com.example.mpaz_real_real.ui.components.estiloTextoEstudiante
+import com.example.mpaz_real_real.ui.utils.colorBoton
+import com.example.mpaz_real_real.ui.utils.colorCabecera
+import com.example.mpaz_real_real.ui.utils.colorFondo
+import com.example.mpaz_real_real.ui.utils.obtenerMedidasAsistente
+import com.example.mpaz_real_real.viewmodel.ActividadViewModel
+
 @Composable
 fun PreguntaScreen(
     navController: NavController,
     viewModel: ActividadViewModel
 ) {
     val estado by viewModel.estado.collectAsState()
-    val windowSizeClass = obtenerWindowSizeClass()
-    val onAlternativa: (Int) -> Unit = viewModel::onAlternativaSeleccionada
-    val onSiguiente: () -> Unit = {
-        if (viewModel.validarRespuesta()) {
-            viewModel.onSiguiente()
-        }
-    }
-    val onEnviar: () -> Unit = {
-        viewModel.onEnviar()
-        val destino = if(viewModel.estado.value.quedanIntentos){
-            Screen.QuedanIntentos.route
-        }else{
-            Screen.Retroalimentacion.route
-        }
-        navController.navigate(destino){
-            popUpTo(Screen.Pregunta.route){inclusive = true}
-        }
-    }
-    val onCambiar: () -> Unit = viewModel::onCambiarRespuestas
-    when (windowSizeClass.widthSizeClass) {
-        WindowWidthSizeClass.Compact -> PreguntaCompacta(
-            estado = estado,
-            onAlternativa = onAlternativa,
-            onSiguiente = onSiguiente,
-            onEnviar = onEnviar,
-            onCambiar = onCambiar
-        )
-        WindowWidthSizeClass.Medium -> PreguntaMediana(
-            estado = estado,
-            onAlternativa = onAlternativa,
-            onSiguiente = onSiguiente,
-            onEnviar = onEnviar,
-            onCambiar = onCambiar
-        )
-        WindowWidthSizeClass.Expanded -> PreguntaExpandida(
-            estado = estado,
-            onAlternativa = onAlternativa,
-            onSiguiente = onSiguiente,
-            onEnviar = onEnviar,
-            onCambiar = onCambiar
-        )
-    }
-}
-
-@Composable
-fun PreguntaCompacta(
-    estado: ActividadUiState,
-    onAlternativa: (Int) -> Unit,
-    onSiguiente: () -> Unit,
-    onEnviar: () -> Unit,
-    onCambiar: () -> Unit,
-    modifier: Modifier = Modifier
-) {
     val actividad = estado.actividad
+    val medidas = obtenerMedidasAsistente()
+    var confirmarSalida by rememberSaveable { mutableStateOf(false) }
+
     if (actividad == null) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize()
         ) {
             CircularProgressIndicator()
         }
     } else {
         val pregunta = estado.preguntas[estado.indicePregunta]
+        val esMatematica = actividad.modulo == "Matemática"
+        val onSiguiente: () -> Unit = {
+            if (viewModel.validarRespuesta()) {
+                viewModel.onSiguiente()
+            }
+        }
+        val onEnviar: () -> Unit = {
+            viewModel.onEnviar()
+            val destino = if (viewModel.estado.value.quedanIntentos) {
+                Screen.QuedanIntentos.route
+            } else {
+                Screen.Retroalimentacion.route
+            }
+            navController.navigate(destino) {
+                popUpTo(Screen.Pregunta.route) { inclusive = true }
+            }
+        }
 
-        Scaffold(
-            topBar = {
-                EncabezadoActividad(
-                    modulo = actividad.modulo,
-                    curso = actividad.curso,
-                    nombre = actividad.nombre
-                )
-            },
-            containerColor = colorFondo(actividad.modulo),
-            modifier = modifier.fillMaxSize()
-        ) { innerPadding ->
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(16.dp)
-            ) {
-                item {
-                    IndicadorAvance(
-                        actual = estado.indicePregunta + 1,
-                        total = estado.preguntas.size,
-                        etiqueta = if (actividad.modulo == "Matemática") "Ejercicio" else "Pregunta",
-                        colorBarra = colorCabecera(actividad.modulo)
+        val tarjetaTexto: @Composable () -> Unit = {
+            if (actividad.contenidoTexto.isNotBlank()) {
+                TarjetaEstudiante(fondo = colorFondo(actividad.modulo)) {
+                    Text(
+                        text = actividad.tituloTexto,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
                     )
-                }
-                if (actividad.contenidoTexto.isNotBlank()) {
-                    item {
-                        ContenedorTexto {
-                            Text(
-                                text = actividad.tituloTexto,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Text(text = actividad.contenidoTexto)
-                        }
-                    }
-                }
-                item {ContenedorTexto{Text(text = pregunta.enunciado)}}
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        pregunta.alternativas().forEachIndexed { posicion, texto ->
-                            AlternativaPregunta(
-                                letra = listOf("A", "B", "C", "D")[posicion],
-                                texto = texto,
-                                seleccionada = estado.respuestas[estado.indicePregunta] == posicion,
-                                onClick = { onAlternativa(posicion) },
-                                colorMarcada = colorBoton(actividad.modulo)
-                            )
-                        }
-                    }
-                }
-                estado.errorRespuesta?.let { mensaje ->
-                    item {AvisoError(mensaje = mensaje)}
-                }
-                item {
-                    BotonActividad(texto = if (estado.esUltimaPregunta) "Enviar" else "Siguiente", onClick = onSiguiente, colorFondo = colorBoton(actividad.modulo))
+                    Text(text = actividad.contenidoTexto, style = estiloTextoEstudiante())
                 }
             }
         }
-        if (estado.mostrarConfirmacion){
-            VentanaConfirmacion(
-                respondidas = estado.respondidas,
-                total = estado.preguntas.size,
-                onEnviar = onEnviar,
-                onCambiar = onCambiar
-            )
-        }
-    }
-}
-
-@Composable
-fun PreguntaMediana(
-    estado: ActividadUiState,
-    onAlternativa: (Int) -> Unit,
-    onSiguiente: () -> Unit,
-    onEnviar: () -> Unit,
-    onCambiar: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val actividad = estado.actividad
-    if (actividad == null) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = modifier.fillMaxSize()
-        ) {
-            CircularProgressIndicator()
-        }
-    } else {
-        val pregunta = estado.preguntas[estado.indicePregunta]
-
-        Scaffold(
-            topBar = {
-                EncabezadoActividad(
-                    modulo = actividad.modulo,
-                    curso = actividad.curso,
-                    nombre = actividad.nombre
+        val enunciadoYAlternativas: @Composable () -> Unit = {
+            TarjetaEstudiante(fondo = Color.White) {
+                Text(
+                    text = pregunta.enunciado,
+                    style = estiloTextoEstudiante(),
+                    fontWeight = FontWeight.Bold
                 )
-            },
-            containerColor = colorFondo(actividad.modulo),
-            modifier = modifier.fillMaxSize()
-        ) { innerPadding ->
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(16.dp)
-            ) {
-                item {
-                    IndicadorAvance(
-                        actual = estado.indicePregunta + 1,
-                        total = estado.preguntas.size,
-                        etiqueta = if (actividad.modulo == "Matemática") "Ejercicio" else "Pregunta",
-                        colorBarra = colorCabecera(actividad.modulo)
-                    )
-                }
-                if (actividad.contenidoTexto.isNotBlank()){
-                    item{
-                        ContenedorTexto{
-                            Text(
-                                text = actividad.tituloTexto,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Text(text = actividad.contenidoTexto)
-                        }
-                    }
-                }
-                item {ContenedorTexto{Text(text = pregunta.enunciado)}}
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        pregunta.alternativas().forEachIndexed { posicion, texto ->
-                            AlternativaPregunta(
-                                letra = listOf("A", "B", "C", "D")[posicion],
-                                texto = texto,
-                                seleccionada = estado.respuestas[estado.indicePregunta] == posicion,
-                                onClick = { onAlternativa(posicion) },
-                                colorMarcada = colorBoton(actividad.modulo)
-                            )
-                        }
-                    }
-                }
-                estado.errorRespuesta?.let { mensaje ->
-                    item {AvisoError(mensaje = mensaje)}
-                }
-                item {
-                    Row {
-                        Spacer(modifier = Modifier.weight(1f))
-                        BotonActividad(
-                            texto = if (estado.esUltimaPregunta) "Enviar" else "Siguiente",
-                            onClick = onSiguiente,
-                            colorFondo = colorBoton(actividad.modulo),
-                            modifier = Modifier.weight(3f)
-                        )
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
-                }
+            }
+            pregunta.alternativas().forEachIndexed { posicion, texto ->
+                AlternativaEstudiante(
+                    letra = listOf("A", "B", "C", "D")[posicion],
+                    texto = texto,
+                    seleccionada = estado.respuestas[estado.indicePregunta] == posicion,
+                    colorMarcada = colorBoton(actividad.modulo),
+                    onClick = { viewModel.onAlternativaSeleccionada(posicion) }
+                )
             }
         }
-        if (estado.mostrarConfirmacion){
-            VentanaConfirmacion(
-                respondidas = estado.respondidas,
-                total = estado.preguntas.size,
-                onEnviar = onEnviar,
-                onCambiar = onCambiar
+        val mensajeError: @Composable () -> Unit = {
+            estado.errorRespuesta?.let { mensaje ->
+                MensajeError(texto = mensaje)
+            }
+        }
+        val boton: @Composable () -> Unit = {
+            BotonEstudiante(
+                texto = if (estado.esUltimaPregunta) "Enviar" else "Siguiente",
+                onClick = onSiguiente
             )
         }
-    }
-}
 
-@Composable
-fun PreguntaExpandida(
-    estado: ActividadUiState,
-    onAlternativa: (Int) -> Unit,
-    onSiguiente: () -> Unit,
-    onEnviar: () -> Unit,
-    onCambiar: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val actividad = estado.actividad
-    if (actividad == null) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = modifier.fillMaxSize()
-        ) {
-            CircularProgressIndicator()
-        }
-    } else {
-        val pregunta = estado.preguntas[estado.indicePregunta]
-        val tieneTexto = actividad.contenidoTexto.isNotBlank()
-
-        Scaffold(
-            topBar = {
-                EncabezadoActividad(
-                    modulo = actividad.modulo,
-                    curso = actividad.curso,
-                    nombre = actividad.nombre
-                )
-            },
-            containerColor = colorFondo(actividad.modulo),
-            modifier = modifier.fillMaxSize()
-        ) { innerPadding ->
+        Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
             Column(
-                verticalArrangement = Arrangement.spacedBy(24.dp),
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .padding(32.dp)
             ) {
-                IndicadorAvance(
-                    actual = estado.indicePregunta + 1,
-                    total = estado.preguntas.size,
-                    etiqueta = if (actividad.modulo == "Matemática") "Ejercicio" else "Pregunta",
-                    colorBarra = colorCabecera(actividad.modulo)
+                EncabezadoEstudiante(
+                    titulo = actividad.nombre,
+                    etiqueta = "${actividad.modulo.uppercase()} · ${actividad.curso.uppercase()}",
+                    color = colorCabecera(actividad.modulo),
+                    derecha = { BotonCatalogo(texto = "Salir", onClick = { confirmarSalida = true }) }
                 )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(32.dp),
-                    modifier = Modifier.weight(1f)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = medidas.margen, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    LazyColumn(modifier = Modifier.weight(1f)) {
-                        item {
-                            ContenedorTexto {
-                                if (tieneTexto) {
-                                    Text(
-                                        text = actividad.tituloTexto,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    Text(
-                                        text = actividad.contenidoTexto,
-                                        style = MaterialTheme.typography.titleMedium
-                                    )
-                                } else {
-                                    Text(
-                                        text = pregunta.enunciado,
-                                        style = MaterialTheme.typography.titleLarge
-                                    )
-                                }
-                            }
+                    BarraAvance(
+                        actual = estado.indicePregunta + 1,
+                        total = estado.preguntas.size,
+                        etiqueta = if (esMatematica) "Ejercicio" else "Pregunta",
+                        color = colorCabecera(actividad.modulo)
+                    )
+                    if (medidas.expandida && actividad.contenidoTexto.isNotBlank()) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(medidas.separacion)) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) { tarjetaTexto() }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) { enunciadoYAlternativas() }
                         }
+                    } else {
+                        tarjetaTexto()
+                        enunciadoYAlternativas()
                     }
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.weight(1f)
+                    if (medidas.alturaCompacta) {
+                        mensajeError()
+                        boton()
+                    }
+                }
+                if (!medidas.alturaCompacta) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(horizontal = medidas.margen, vertical = 12.dp)
                     ) {
-                        if (tieneTexto) {
-                            item {
-                                ContenedorTexto {
-                                    Text(
-                                        text = pregunta.enunciado,
-                                        style = MaterialTheme.typography.titleMedium
-                                    )
-                                }
-                            }
-                        }
-                        item {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                pregunta.alternativas().forEachIndexed { posicion, texto ->
-                                    AlternativaPregunta(
-                                        letra = listOf("A", "B", "C", "D")[posicion], // hasta 4 alternativas
-                                        texto = texto,
-                                        seleccionada = estado.respuestas[estado.indicePregunta] == posicion,
-                                        onClick = { onAlternativa(posicion) },
-                                        colorMarcada = colorBoton(actividad.modulo)
-                                    )
-                                }
-                            }
-                        }
-                        estado.errorRespuesta?.let { mensaje ->
-                            item {AvisoError(mensaje = mensaje)}
-                        }
-                        item {
-                            BotonActividad(texto = if (estado.esUltimaPregunta) "Enviar" else "Siguiente", onClick = onSiguiente, colorFondo = colorBoton(actividad.modulo))
-                        }
+                        mensajeError()
+                        boton()
                     }
                 }
             }
         }
-        if (estado.mostrarConfirmacion){
-            VentanaConfirmacion(
-                respondidas = estado.respondidas,
-                total = estado.preguntas.size,
-                onEnviar = onEnviar,
-                onCambiar = onCambiar
+        if (confirmarSalida) {
+            DialogoSalirActividad(
+                fondo = colorFondo(actividad.modulo),
+                onConfirmar = {
+                    confirmarSalida = false
+                    navController.navigate(Screen.MisActividades.route) {
+                        popUpTo(Screen.MisActividades.route) { inclusive = true }
+                    }
+                },
+                onCancelar = { confirmarSalida = false }
             )
         }
-    }
-}
-
-@Preview(name = "Compact", widthDp = 360, heightDp = 800)
-@Composable
-fun PreguntaCompactaPreview() {
-    val actividad = actividadesIniciales.first()
-    val preguntas = preguntasIniciales.filter { it.actividadCodigo == actividad.codigo }
-    Mpaz_real_realTheme {
-        PreguntaCompacta(
-            estado = ActividadUiState(
-                actividad = actividad,
-                preguntas = preguntas,
-                respuestas = preguntas.map {null},
-                errorRespuesta = "Debes elegir una alternativa para continuar."
-            ),
-            onAlternativa = {},
-            onSiguiente = {},
-            onEnviar = {},
-            onCambiar = {}
-        )
-    }
-}
-
-@Preview(name = "Medium", widthDp = 700, heightDp = 1000)
-@Composable
-fun PreguntaMedianaPreview() {
-    val actividad = actividadesIniciales.first()
-    val preguntas = preguntasIniciales.filter { it.actividadCodigo == actividad.codigo }
-    Mpaz_real_realTheme {
-        PreguntaMediana(
-            estado = ActividadUiState(
-                actividad = actividad,
-                preguntas = preguntas,
-                respuestas = preguntas.map {null}
-            ),
-            onAlternativa = {},
-            onSiguiente = {},
-            onEnviar = {},
-            onCambiar = {}
-        )
-    }
-}
-
-@Preview(name = "Expanded", widthDp = 1000, heightDp = 700)
-@Composable
-fun PreguntaExpandidaPreview() {
-    val actividad = actividadesIniciales.first()
-    val preguntas = preguntasIniciales.filter { it.actividadCodigo == actividad.codigo }
-    Mpaz_real_realTheme {
-        PreguntaExpandida(
-            estado = ActividadUiState(
-                actividad = actividad,
-                preguntas = preguntas,
-                respuestas = preguntas.map {null}
-            ),
-            onAlternativa = {},
-            onSiguiente = {},
-            onEnviar = {},
-            onCambiar = {}
-        )
+        if (estado.mostrarConfirmacion) {
+            DialogoConfirmar(
+                titulo = "¿Enviar tus respuestas?",
+                mensaje = "${estado.respondidas} de ${estado.preguntas.size} respondidas.\n" +
+                    "${estado.preguntas.size - estado.respondidas} sin responder.",
+                textoConfirmar = "Enviar",
+                textoCancelar = "Cambiar",
+                onConfirmar = onEnviar,
+                onCancelar = viewModel::onCambiarRespuestas,
+                fondo = colorFondo(actividad.modulo)
+            )
+        }
     }
 }
