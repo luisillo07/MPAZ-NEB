@@ -57,9 +57,13 @@ import com.example.mpaz_real_real.ui.theme.FondoLogin
 import com.example.mpaz_real_real.ui.theme.Mpaz_real_realTheme
 import com.example.mpaz_real_real.ui.utils.obtenerWindowSizeClass
 import com.example.mpaz_real_real.viewmodel.LoginViewModel
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.TextButton
+import com.example.mpaz_real_real.ui.components.DialogoAviso
+import com.example.mpaz_real_real.ui.components.DialogoRecuperarContrasenia
+import com.example.mpaz_real_real.ui.utils.colorFondoEstado
+import com.example.mpaz_real_real.ui.utils.colorTextoEstado
 
-// Pantalla "con lógica": observa el ViewModel y decide a dónde navegar.
-// El dibujo en sí está en LoginContenido, que no sabe nada del ViewModel.
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 fun LoginScreen(
@@ -68,17 +72,10 @@ fun LoginScreen(
 ) {
     val estado by viewModel.state.collectAsState()
 
-    // Vista horizontal: un celular girado tiene poco alto (clase Compact en altura) y una
-    // tablet horizontal tiene mucho ancho (clase Expanded). Se usa para elegir la imagen de fondo.
     val windowSizeClass = obtenerWindowSizeClass()
     val horizontal = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded ||
             windowSizeClass.heightSizeClass == WindowHeightSizeClass.Compact
 
-    // Cuando el login es correcto, vamos a la sección que le corresponde a ese usuario.
-    // No usamos popUpTo: así el login queda debajo y "Salir sesión" / atrás vuelve a él.
-    // Apenas navega, avisa al ViewModel para que baje la marca ingresoCorrecto; si no, al
-    // volver al login la pantalla volvería a navegar sola. (El ViewModel vacía los campos
-    // un momento después, ver LoginViewModel.ingresar.)
     LaunchedEffect(estado.ingresoCorrecto) {
         if (estado.ingresoCorrecto) {
             val destino = when (estado.tipoUsuario) {
@@ -96,23 +93,45 @@ fun LoginScreen(
         horizontal = horizontal,
         onUsuarioChange = viewModel::usuarioChanged,
         onContraseniaChange = viewModel::contraseniaChanged,
-        onIngresar = viewModel::ingresar
+        onIngresar = viewModel::ingresar,
+        onOlvidaste = viewModel::abrirRecuperar
     )
+
+    val recuperar = estado.recuperar
+    if (recuperar != null) {
+        DialogoRecuperarContrasenia(
+            recuperar = recuperar,
+            onUsuarioChange = viewModel::recuperarUsuarioChanged,
+            onNuevaChange = viewModel::recuperarNuevaChanged,
+            onRepetirChange = viewModel::recuperarRepetirChanged,
+            onEnviar = viewModel::enviarSolicitud,
+            onCancelar = viewModel::cerrarRecuperar
+        )
+    }
+
+    if (estado.solicitudEnviada) {
+        DialogoAviso(
+            titulo = "Solicitud enviada",
+            mensaje = "El administrador debe aprobar tu nueva contraseña. Mientras tanto, sigue usando la actual.",
+            fondo = colorFondoEstado("finalizada"),
+            onCerrar = viewModel::cerrarAvisoSolicitud,
+            etiqueta = "Listo",
+            colorEtiqueta = colorTextoEstado("finalizada")
+        )
+    }
 }
 
-// Pantalla "de dibujo": recibe datos y avisa con funciones. Sirve también para la vista previa.
 @Composable
 fun LoginContenido(
     estado: LoginUiState,
     horizontal: Boolean,
     onUsuarioChange: (String) -> Unit,
     onContraseniaChange: (String) -> Unit,
-    onIngresar: () -> Unit
+    onIngresar: () -> Unit,
+    onOlvidaste: () -> Unit
 ) {
     Scaffold { innerPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
-            // Capa de atrás: el fondo con las esquinas azules (Matemática) y rojas (Lenguaje).
-            // Es una imagen que ocupa toda la pantalla, incluso detrás de las barras del sistema.
             Image(
                 painter = painterResource(
                     id = if (horizontal) R.drawable.fondo_login_horizontal else R.drawable.fondo_login_vertical
@@ -122,9 +141,6 @@ fun LoginContenido(
                 modifier = Modifier.fillMaxSize()
             )
 
-            // Capa de adelante: la tarjeta, centrada. innerPadding aparta el contenido de las
-            // barras del sistema, e imePadding del teclado. Si el contenido no cabe (pantalla
-            // girada, teclado abierto) la pantalla se puede desplazar.
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -138,7 +154,8 @@ fun LoginContenido(
                     estado = estado,
                     onUsuarioChange = onUsuarioChange,
                     onContraseniaChange = onContraseniaChange,
-                    onIngresar = onIngresar
+                    onIngresar = onIngresar,
+                    onOlvidaste = onOlvidaste
                 )
             }
         }
@@ -150,7 +167,8 @@ private fun TarjetaLogin(
     estado: LoginUiState,
     onUsuarioChange: (String) -> Unit,
     onContraseniaChange: (String) -> Unit,
-    onIngresar: () -> Unit
+    onIngresar: () -> Unit,
+    onOlvidaste: () -> Unit
 ) {
     val forma = RoundedCornerShape(32.dp)
 
@@ -160,7 +178,6 @@ private fun TarjetaLogin(
             .clip(forma)
             .border(width = 2.dp, color = Color.Black, shape = forma)
     ) {
-        // Parte de arriba: el logo dentro de un cuadrado blanco redondeado.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -182,8 +199,6 @@ private fun TarjetaLogin(
             )
         }
 
-        // Línea negra delgada (2 dp) que separa la parte beige de la de abajo. Es un Box de
-        // 2 dp de alto pintado de negro.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -191,8 +206,6 @@ private fun TarjetaLogin(
                 .background(Color.Black)
         )
 
-        // Parte de abajo: usuario, contraseña e Ingresar. El fondo es el color "surface" del
-        // tema, así el texto se lee tanto en modo claro como en modo oscuro.
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -207,8 +220,6 @@ private fun TarjetaLogin(
                 icono = Icons.Default.Person,
                 error = estado.errores.usuario,
                 imeAction = ImeAction.Next,
-                // Si las credenciales no coinciden, Usuario también se pinta de rojo, pero sin
-                // mensaje (el mensaje aparece solo bajo Contraseña).
                 marcarError = estado.errores.usuarioIncorrecto
             )
 
@@ -221,8 +232,6 @@ private fun TarjetaLogin(
                 imeAction = ImeAction.Done
             )
 
-            // Excepción: ButtonDefaults.buttonColors y BorderStroke no aparecen en el material
-            // del profe, pero dan el botón beige con borde negro de la app.
             Button(
                 onClick = onIngresar,
                 colors = ButtonDefaults.buttonColors(
@@ -241,12 +250,17 @@ private fun TarjetaLogin(
                     fontWeight = FontWeight.Bold
                 )
             }
+
+            TextButton(
+                onClick = onOlvidaste,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(text = "¿Olvidaste tu contraseña?")
+            }
         }
     }
 }
 
-// Campo de texto con forma de píldora y un ícono a la izquierda. Lo usan tanto "Usuario"
-// como "Contraseña", así el estilo vive en un solo lugar. Usa los colores del tema.
 @Composable
 private fun CampoLoginPildora(
     valor: String,
@@ -264,14 +278,16 @@ private fun CampoLoginPildora(
         leadingIcon = {
             Icon(imageVector = icono, contentDescription = null)
         },
-        // El campo se pinta de rojo si tiene un mensaje de error o si se pidió marcarlo.
+        trailingIcon = if (error != null || marcarError) {
+            { Icon(imageVector = Icons.Default.Warning, contentDescription = "Error") }
+        } else {
+            null
+        },
         isError = error != null || marcarError,
-        // Solo se crea el espacio del mensaje cuando de verdad hay un error.
         supportingText = error?.let { mensaje ->
             { Text(text = mensaje, color = MaterialTheme.colorScheme.error) }
         },
         singleLine = true,
-        // "Siguiente" pasa solo al campo de abajo; "Listo" cierra el teclado.
         keyboardOptions = KeyboardOptions(imeAction = imeAction),
         shape = RoundedCornerShape(50),
         modifier = Modifier.fillMaxWidth()
@@ -287,7 +303,8 @@ fun LoginContenidoPreview() {
             horizontal = false,
             onUsuarioChange = {},
             onContraseniaChange = {},
-            onIngresar = {}
+            onIngresar = {},
+            onOlvidaste = {}
         )
     }
 }
@@ -305,7 +322,8 @@ fun LoginContenidoConErrorPreview() {
             horizontal = false,
             onUsuarioChange = {},
             onContraseniaChange = {},
-            onIngresar = {}
+            onIngresar = {},
+            onOlvidaste = {}
         )
     }
 }
@@ -319,7 +337,8 @@ fun LoginContenidoHorizontalPreview() {
             horizontal = true,
             onUsuarioChange = {},
             onContraseniaChange = {},
-            onIngresar = {}
+            onIngresar = {},
+            onOlvidaste = {}
         )
     }
 }

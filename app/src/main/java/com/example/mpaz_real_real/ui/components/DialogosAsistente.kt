@@ -23,15 +23,8 @@ import com.example.mpaz_real_real.ui.theme.RosaFondo
 import com.example.mpaz_real_real.ui.utils.colorFondoEstado
 import com.example.mpaz_real_real.ui.utils.colorTextoEstado
 
-// Mensajes (diálogos) de las pantallas del asistente, con el mismo estilo que las tarjetas: borde
-// negro fino y esquinas iguales. Cada tipo de mensaje tiene su color de fondo (pastel fijo, igual
-// en modo claro y oscuro, por eso el texto es siempre negro) y una etiqueta blanca arriba:
-//   - Aviso (color de la materia) · Listo (verde) · Error (rosa) · Confirmar (celeste)
-// Los de la pantalla del docente siguen usando DialogoMensaje.
-
-// Base común: la tarjeta con la etiqueta, el título y el contenido que se le pase.
 @Composable
-private fun DialogoTarjeta(
+fun DialogoTarjeta(
     etiqueta: String,
     colorEtiqueta: Color,
     fondo: Color,
@@ -55,7 +48,6 @@ private fun DialogoTarjeta(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Etiqueta blanca (píldora) con el tipo de mensaje.
                 Surface(color = Color.White, shape = CircleShape) {
                     Text(
                         text = etiqueta,
@@ -76,8 +68,6 @@ private fun DialogoTarjeta(
     }
 }
 
-// Mensaje corto con un botón "OK". Sirve para avisos (por ejemplo "Actividad no disponible", con
-// el color de la materia como fondo) y para errores (fondo rosa, etiqueta roja).
 @Composable
 fun DialogoAviso(
     titulo: String,
@@ -99,7 +89,6 @@ fun DialogoAviso(
     }
 }
 
-// Mensaje de error: fondo rosa claro y etiqueta roja.
 @Composable
 fun DialogoError(
     titulo: String,
@@ -116,8 +105,6 @@ fun DialogoError(
     )
 }
 
-// Mensaje de éxito al asignar una actividad: fondo verde claro y el código temporal en grande,
-// con el botón para copiarlo.
 @Composable
 fun DialogoAsignada(
     codigo: String,
@@ -135,8 +122,6 @@ fun DialogoAsignada(
     }
 }
 
-// Pregunta con dos botones (por ejemplo "Cancelar" y "Salir"): fondo celeste. Tocar fuera del
-// mensaje equivale a cancelar.
 @Composable
 fun DialogoConfirmar(
     titulo: String,

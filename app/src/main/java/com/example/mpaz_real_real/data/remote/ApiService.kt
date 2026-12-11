@@ -10,6 +10,10 @@ import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
+import com.example.mpaz_real_real.data.model.LoginRequest
+import com.example.mpaz_real_real.data.model.SolicitudRequest
+import com.example.mpaz_real_real.data.model.SolicitudResponse
+import com.example.mpaz_real_real.data.model.UsuarioResponse
 
 interface ApiService {
     @GET("/api/actividad")
@@ -35,4 +39,10 @@ interface ApiService {
 
     @DELETE("/api/pregunta/{id}")
     suspend fun eliminarPregunta(@Path("id") id: Long)
+
+    @POST("/api/usuario/login")
+    suspend fun ingresar(@Body login: LoginRequest): UsuarioResponse
+
+    @POST("/api/solicitud")
+    suspend fun crearSolicitud(@Body solicitud: SolicitudRequest): SolicitudResponse
 }
