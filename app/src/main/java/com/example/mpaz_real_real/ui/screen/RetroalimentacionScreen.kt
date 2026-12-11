@@ -72,6 +72,9 @@ fun RetroalimentacionScreen(
             }
         }
 
+        val unidad = if (actividad.modulo == "Matemática") "Ejercicio" else "Pregunta"
+        val delUnidad = if (actividad.modulo == "Matemática") "del ejercicio" else "de la pregunta"
+
         val alternativas = pregunta.alternativas()
         val textoAlternativa: (Int) -> String = { posicion ->
             "${listOf("A", "B", "C").getOrElse(posicion) { "" }}) ${alternativas.getOrElse(posicion) { "" }}"
@@ -83,7 +86,7 @@ fun RetroalimentacionScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    PildoraEstudiante(texto = "Pregunta ${estado.indiceRetroalimentacion + 1}")
+                    PildoraEstudiante(texto = "$unidad ${estado.indiceRetroalimentacion + 1}")
                     if (respuesta == null) {
                         PildoraEstudiante(texto = "Sin responder")
                     } else {
@@ -124,10 +127,10 @@ fun RetroalimentacionScreen(
                 mensaje = estado.mensajePokemon,
                 imagen = estado.imagenPokemon
             )
-            TarjetaSeccion(titulo = "Pantallazo de la pregunta") {
+            TarjetaSeccion(titulo = "Pantallazo $delUnidad") {
                 if (estado.pantallazoPregunta == null) {
                     Text(
-                        text = "Adjunta un pantallazo de la pregunta que más te costó.",
+                        text = "Adjunta un pantallazo $delUnidad que más te costó.",
                         style = estiloTextoEstudiante()
                     )
                     BotonEstudiante(
@@ -201,7 +204,7 @@ fun RetroalimentacionScreen(
                     }
                 }
                 BotonEstudiante(
-                    texto = if (estado.esUltimaRetroalimentacion) "Volver a Actividades" else "Siguiente",
+                    texto = if (estado.esUltimaRetroalimentacion) "Volver a mis actividades" else "Siguiente",
                     onClick = if (estado.esUltimaRetroalimentacion) onVolver else viewModel::onSiguienteRetroalimentacion,
                     modifier = Modifier.padding(horizontal = medidas.margen, vertical = 12.dp)
                 )

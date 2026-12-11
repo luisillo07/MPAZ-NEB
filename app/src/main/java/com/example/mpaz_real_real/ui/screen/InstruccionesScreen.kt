@@ -156,7 +156,7 @@ fun InstruccionesScreen(
                             ) {
                                 IlustracionMateria(modulo = actividad.modulo, tamano = 120.dp)
                                 Text(
-                                    text = "¿Listo para empezar?",
+                                    text = "¿Todo listo para empezar?",
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center

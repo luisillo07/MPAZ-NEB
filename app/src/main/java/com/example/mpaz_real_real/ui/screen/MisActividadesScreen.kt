@@ -38,6 +38,9 @@ import com.example.mpaz_real_real.ui.utils.obtenerMedidasAsistente
 import com.example.mpaz_real_real.viewmodel.ActividadViewModel
 import com.example.mpaz_real_real.viewmodel.LoginViewModel
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 
 @Composable
 fun MisActividadesScreen(
@@ -49,6 +52,7 @@ fun MisActividadesScreen(
     val sesion by loginViewModel.state.collectAsState()
     val medidas = obtenerMedidasAsistente()
     val entradaActual by navController.currentBackStackEntryAsState()
+    var confirmarSalida by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.cargarEstudiante(sesion.usuarioSesion)
@@ -125,7 +129,7 @@ fun MisActividadesScreen(
             EncabezadoAsistente(
                 titulo = "Mis actividades",
                 etiqueta = "ESTUDIANTE",
-                derecha = { BotonCatalogo("Salir sesión", onSalir) }
+                derecha = { BotonCatalogo("Cerrar sesión", { confirmarSalida = true }) }
             )
             if (medidas.expandida) {
                 Row(
@@ -176,6 +180,20 @@ fun MisActividadesScreen(
             onCancelar = viewModel::onCancelarCodigo,
             etiqueta = "Código temporal",
             fondo = colorFondo(actividadElegida.modulo)
+        )
+    }
+
+    if (confirmarSalida) {
+        DialogoConfirmar(
+            titulo = "¿Salir de la sesión?",
+            mensaje = "Volverás a la pantalla de inicio de sesión.",
+            textoConfirmar = "Salir",
+            textoCancelar = "Cancelar",
+            onConfirmar = {
+                confirmarSalida = false
+                onSalir()
+            },
+            onCancelar = { confirmarSalida = false }
         )
     }
 }
