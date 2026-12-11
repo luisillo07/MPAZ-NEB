@@ -27,7 +27,7 @@ import com.example.mpaz_real_real.ui.utils.colorFondoEstado
 import com.example.mpaz_real_real.ui.utils.colorTextoEstado
 
 @Composable
-private fun DialogoTarjeta(
+fun DialogoTarjeta(
     etiqueta: String,
     colorEtiqueta: Color,
     fondo: Color,

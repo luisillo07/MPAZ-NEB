@@ -6,5 +6,8 @@ data class LoginUiState(
     val contrasenia: String = "",
     val usuarioSesion: String = "",
     val errores: LoginErrores = LoginErrores(),
-    val ingresoCorrecto: Boolean = false
+    val ingresoCorrecto: Boolean = false,
+    val recuperar: RecuperarUiState? = null,
+    val solicitudEnviada: Boolean = false,
+    val administrador: AdministradorUiState = AdministradorUiState()
 )
