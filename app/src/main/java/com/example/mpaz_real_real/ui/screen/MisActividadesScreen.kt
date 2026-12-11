@@ -18,9 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -37,29 +34,27 @@ import com.example.mpaz_real_real.ui.components.TarjetaEstudiante
 import com.example.mpaz_real_real.ui.components.TarjetaVacia
 import com.example.mpaz_real_real.ui.components.estiloTextoEstudiante
 import com.example.mpaz_real_real.ui.utils.colorFondo
-import com.example.mpaz_real_real.ui.utils.mensajeCodigoTemporal
 import com.example.mpaz_real_real.ui.utils.obtenerMedidasAsistente
 import com.example.mpaz_real_real.viewmodel.ActividadViewModel
-import com.example.mpaz_real_real.viewmodel.CatalogoViewModel
 import com.example.mpaz_real_real.viewmodel.LoginViewModel
+import androidx.compose.runtime.LaunchedEffect
 
 @Composable
 fun MisActividadesScreen(
     navController: NavController,
     viewModel: ActividadViewModel,
-    catalogoViewModel: CatalogoViewModel,
     loginViewModel: LoginViewModel
 ) {
+    val estado by viewModel.estado.collectAsState()
     val actividades by viewModel.actividades.collectAsState()
     val resultados by viewModel.resultados.collectAsState()
-    val catalogo by catalogoViewModel.state.collectAsState()
     val sesion by loginViewModel.state.collectAsState()
     val medidas = obtenerMedidasAsistente()
     val entradaActual by navController.currentBackStackEntryAsState()
 
-    var codigo by rememberSaveable { mutableStateOf("") }
-    var errorCodigo by rememberSaveable { mutableStateOf<String?>(null) }
-    var actividadConfirmada by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        viewModel.cargarEstudiante(sesion.usuarioSesion)
+    }
 
     val onEntrar: (String) -> Unit = { codigoActividad ->
         viewModel.cargarActividad(codigoActividad)
@@ -70,33 +65,7 @@ fun MisActividadesScreen(
             navController.popBackStack()
         }
     }
-    val onCodigoChange: (String) -> Unit = { nuevo ->
-        if (nuevo.length <= 6 && nuevo.all { it.isDigit() }) {
-            codigo = nuevo
-            errorCodigo = null
-        }
-    }
-    val onValidarCodigo: () -> Unit = {
-        val error = mensajeCodigoTemporal(
-            codigo = codigo,
-            usuario = sesion.usuarioSesion,
-            asignaciones = catalogo.asistente.asignaciones,
-            estudiantes = catalogo.asistente.estudiantes,
-            actividades = actividades,
-            resultados = resultados,
-            ahora = System.currentTimeMillis()
-        )
-        errorCodigo = error
-        if (error == null) {
-            actividadConfirmada = catalogo.asistente.asignaciones
-                .firstOrNull { it.codigoTemporal == codigo }
-                ?.actividadCodigo
-        }
-    }
 
-    val nombre = catalogo.asistente.estudiantes
-        .firstOrNull { it.usuario == sesion.usuarioSesion }
-        ?.nombre ?: sesion.usuarioSesion
     val porHacer = actividades.count { actividad ->
         resultados.count { it.codigoActividad == actividad.codigo } < (actividad.intentosPermitidos ?: 0)
     }
@@ -104,7 +73,7 @@ fun MisActividadesScreen(
     val saludo: @Composable () -> Unit = {
         TarjetaEstudiante(fondo = Color.White) {
             Text(
-                text = "¡Hola, $nombre!",
+                text = "¡Hola, ${estado.nombreEstudiante}!",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -120,10 +89,10 @@ fun MisActividadesScreen(
     }
     val tarjetaCodigo: @Composable () -> Unit = {
         TarjetaCodigoTemporal(
-            codigo = codigo,
-            error = errorCodigo,
-            onCodigoChange = onCodigoChange,
-            onEntrar = onValidarCodigo,
+            codigo = estado.codigoTemporal,
+            error = estado.errorCodigo,
+            onCodigoChange = viewModel::onCodigoChange,
+            onEntrar = { viewModel.onValidarCodigo(sesion.usuarioSesion) },
             enFila = !medidas.expandida
         )
     }
@@ -202,19 +171,15 @@ fun MisActividadesScreen(
         }
     }
 
-    val actividadElegida = actividades.firstOrNull { it.codigo == actividadConfirmada }
+    val actividadElegida = estado.actividadConfirmada
     if (actividadElegida != null) {
         DialogoConfirmar(
             titulo = "¿Entrar a la actividad?",
             mensaje = "Entrarás a «${actividadElegida.nombre}».",
             textoConfirmar = "Entrar",
             textoCancelar = "Cancelar",
-            onConfirmar = {
-                actividadConfirmada = null
-                codigo = ""
-                onEntrar(actividadElegida.codigo)
-            },
-            onCancelar = { actividadConfirmada = null },
+            onConfirmar = { onEntrar(actividadElegida.codigo) },
+            onCancelar = viewModel::onCancelarCodigo,
             etiqueta = "Código temporal",
             fondo = colorFondo(actividadElegida.modulo)
         )

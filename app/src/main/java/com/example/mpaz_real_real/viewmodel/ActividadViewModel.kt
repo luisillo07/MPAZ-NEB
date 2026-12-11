@@ -24,6 +24,10 @@ import java.util.UUID
 import com.example.mpaz_real_real.repository.PokemonRepository
 import com.example.mpaz_real_real.data.local.dao.ActividadDao
 import com.example.mpaz_real_real.data.local.dao.ResultadoDao
+import com.example.mpaz_real_real.data.local.dao.AsignacionDao
+import com.example.mpaz_real_real.model.Actividad
+import com.example.mpaz_real_real.model.Asignacion
+import com.example.mpaz_real_real.model.Estudiante
 
 open class ActividadViewModel(
     application: Application
@@ -38,6 +42,7 @@ open class ActividadViewModel(
     }
     protected open val resultadoDao: ResultadoDao by lazy { database.resultadoDao }
     protected open val actividadDao: ActividadDao by lazy { database.actividadDao }
+    protected open val asignacionDao: AsignacionDao by lazy { database.asignacionDao }
     private val contentResolver = application.contentResolver
     protected open val pokemonRepository = PokemonRepository()
     private val _estado = MutableStateFlow(ActividadUiState())
@@ -52,6 +57,70 @@ open class ActividadViewModel(
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = emptyList()
     )
+    fun cargarEstudiante(usuario: String) {
+        if (_estado.value.usuarioEstudiante == usuario) return
+        _estado.update {
+            it.copy(
+                usuarioEstudiante = usuario,
+                nombreEstudiante = "",
+                codigoTemporal = "",
+                errorCodigo = null,
+                actividadConfirmada = null
+            )
+        }
+        viewModelScope.launch {
+            val estudiante = asignacionDao.buscarEstudianteDeUsuario(usuario)
+            val nombre = if (estudiante != null) estudiante.nombre else usuario
+            _estado.update { it.copy(nombreEstudiante = nombre) }
+        }
+    }
+
+    fun onCodigoChange(valor: String) {
+        if (valor.length <= 6 && valor.all { it.isDigit() }) {
+            _estado.update { it.copy(codigoTemporal = valor, errorCodigo = null) }
+        }
+    }
+
+    fun onValidarCodigo(usuario: String) {
+        val codigo = _estado.value.codigoTemporal
+        viewModelScope.launch {
+            val asignacion = asignacionDao.buscarAsignacion(codigo)
+            val estudiante = asignacionDao.buscarEstudianteDeUsuario(usuario)
+            val actividad = if (asignacion != null) actividadDao.buscar(asignacion.actividadCodigo) else null
+            val usados = if (actividad != null) resultadoDao.contarIntentos(actividad.codigo) else 0
+            val error = mensajeCodigo(codigo, asignacion, estudiante, actividad, usados, System.currentTimeMillis())
+            _estado.update {
+                it.copy(
+                    errorCodigo = error,
+                    actividadConfirmada = if (error == null) actividad else null
+                )
+            }
+        }
+    }
+
+    fun onCancelarCodigo() {
+        _estado.update { it.copy(actividadConfirmada = null) }
+    }
+
+    private fun mensajeCodigo(
+        codigo: String,
+        asignacion: Asignacion?,
+        estudiante: Estudiante?,
+        actividad: Actividad?,
+        usados: Int,
+        ahora: Long
+    ): String? {
+        if (codigo.isEmpty()) return "Escribe tu código."
+        if (codigo.length < 6) return "El código tiene 6 números."
+        if (asignacion == null) return "Ese código no existe."
+        if (estudiante == null || estudiante.codigo != asignacion.estudianteCodigo) return "Ese código no es tuyo."
+        if (asignacion.estado == "finalizada") return "Esa actividad ya fue terminada."
+        if (asignacion.fechaLimite < ahora) return "El plazo de esa actividad terminó."
+        if (actividad == null || actividad.estado != "disponible") return "Esa actividad no está disponible."
+        if (usados >= (actividad.intentosPermitidos ?: 0)) return "Ya usaste todos los intentos de esa actividad."
+        return null
+    }
+
     fun cargarActividad(codigo: String) {
         _estado.value = ActividadUiState()
         viewModelScope.launch {

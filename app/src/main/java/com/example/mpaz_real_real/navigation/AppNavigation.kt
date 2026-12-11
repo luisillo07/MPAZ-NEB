@@ -46,7 +46,6 @@ fun AppNavigation() {
             MisActividadesScreen(
                 navController = navController,
                 viewModel = actividadViewModel,
-                catalogoViewModel = catalogoViewModel,
                 loginViewModel = loginViewModel
             )
         }

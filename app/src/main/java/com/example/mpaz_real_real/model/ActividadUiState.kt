@@ -14,7 +14,12 @@ data class ActividadUiState(
     val pantallazoPregunta: Uri? = null,
     val resumenGuardado: Boolean = false,
     val mensajePokemon: String? = null,
-    val imagenPokemon: String? = null
+    val imagenPokemon: String? = null,
+    val usuarioEstudiante: String = "",
+    val nombreEstudiante: String = "",
+    val codigoTemporal: String = "",
+    val errorCodigo: String? = null,
+    val actividadConfirmada: Actividad? = null
 ) {
     val esUltimaPregunta: Boolean
         get() = indicePregunta == respuestas.size - 1
@@ -27,6 +32,3 @@ data class ActividadUiState(
     val respondidas: Int
         get() = respuestas.count { it != null }
 }
-
-
-

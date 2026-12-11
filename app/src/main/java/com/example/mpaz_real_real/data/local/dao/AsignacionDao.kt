@@ -24,6 +24,9 @@ interface AsignacionDao {
     @Query("SELECT * FROM asignaciones WHERE codigoTemporal = :codigo")
     suspend fun buscarAsignacion(codigo: String): Asignacion?
 
+    @Query("SELECT * FROM estudiantes WHERE usuario = :usuario")
+    suspend fun buscarEstudianteDeUsuario(usuario: String): Estudiante?
+
     @Query("SELECT COUNT(*) FROM estudiantes")
     suspend fun contarEstudiantes(): Int
 
