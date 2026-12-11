@@ -3,6 +3,7 @@ package com.example.mpaz_real_real.repository
 import com.example.mpaz_real_real.data.local.entity.UsuarioEntity
 
 val usuariosDePrueba = listOf(
+    UsuarioEntity(usuario = "administrador", contrasenia = "1234", tipoUsuario = "administrador"),
     UsuarioEntity(usuario = "docente", contrasenia = "1234", tipoUsuario = "docente"),
     UsuarioEntity(usuario = "asistente1", contrasenia = "1234.1", tipoUsuario = "asistente"),
     UsuarioEntity(usuario = "asistente2", contrasenia = "1234.2", tipoUsuario = "asistente"),

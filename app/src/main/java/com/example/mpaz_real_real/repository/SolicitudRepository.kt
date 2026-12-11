@@ -8,4 +8,16 @@ open class SolicitudRepository {
     open suspend fun crearSolicitud(usuario: String, nuevaContrasenia: String): SolicitudResponse {
         return RetrofitInstance.api.crearSolicitud(SolicitudRequest(usuario, nuevaContrasenia))
     }
+
+    open suspend fun obtenerSolicitudes(): List<SolicitudResponse> {
+        return RetrofitInstance.api.obtenerSolicitudes()
+    }
+
+    open suspend fun aceptarSolicitud(id: Int): SolicitudResponse {
+        return RetrofitInstance.api.aceptarSolicitud(id)
+    }
+
+    open suspend fun rechazarSolicitud(id: Int): SolicitudResponse {
+        return RetrofitInstance.api.rechazarSolicitud(id)
+    }
 }

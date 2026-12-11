@@ -81,6 +81,7 @@ fun LoginScreen(
             val destino = when (estado.tipoUsuario) {
                 "estudiante" -> Screen.MisActividades.route
                 "docente" -> Screen.Catalogo.route
+                "administrador" -> Screen.Administrador.route
                 else -> Screen.Asignaciones.route
             }
             navController.navigate(destino)

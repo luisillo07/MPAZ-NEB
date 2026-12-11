@@ -45,4 +45,13 @@ interface ApiService {
 
     @POST("/api/solicitud")
     suspend fun crearSolicitud(@Body solicitud: SolicitudRequest): SolicitudResponse
+
+    @GET("/api/solicitud")
+    suspend fun obtenerSolicitudes(): List<SolicitudResponse>
+
+    @PUT("/api/solicitud/{id}/aceptar")
+    suspend fun aceptarSolicitud(@Path("id") id: Int): SolicitudResponse
+
+    @PUT("/api/solicitud/{id}/rechazar")
+    suspend fun rechazarSolicitud(@Path("id") id: Int): SolicitudResponse
 }

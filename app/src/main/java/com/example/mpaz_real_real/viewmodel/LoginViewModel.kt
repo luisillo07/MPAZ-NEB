@@ -20,6 +20,7 @@ import com.example.mpaz_real_real.model.RecuperarUiState
 import com.example.mpaz_real_real.repository.UsuarioRepository
 import com.example.mpaz_real_real.repository.SolicitudRepository
 import retrofit2.HttpException
+import com.example.mpaz_real_real.data.model.SolicitudResponse
 
 open class LoginViewModel(
     application: Application
@@ -137,7 +138,7 @@ open class LoginViewModel(
                 }
 
                 delay(1500)
-                _state.value = LoginUiState(usuarioSesion = usuarioEncontrado.usuario)
+                _state.update { LoginUiState(usuarioSesion = usuarioEncontrado.usuario, administrador = it.administrador) }
             }
         }
     }
@@ -230,5 +231,75 @@ open class LoginViewModel(
 
     fun cerrarAvisoSolicitud() {
         _state.update { it.copy(solicitudEnviada = false) }
+    }
+
+    fun cargarSolicitudes() {
+        _state.update { it.copy(administrador = it.administrador.copy(cargando = true)) }
+        viewModelScope.launch {
+            try {
+                val solicitudes = solicitudRepository.obtenerSolicitudes()
+                _state.update {
+                    it.copy(administrador = it.administrador.copy(solicitudes = solicitudes, cargando = false))
+                }
+            } catch (e: Exception) {
+                println("Error al obtener las solicitudes: ${e.localizedMessage}")
+                _state.update {
+                    it.copy(
+                        administrador = it.administrador.copy(
+                            cargando = false,
+                            mensajeError = "No hay conexión con el servidor. Revisa que la API esté encendida."
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun aceptarSolicitud(solicitud: SolicitudResponse) {
+        viewModelScope.launch {
+            try {
+                solicitudRepository.aceptarSolicitud(solicitud.id)
+                _state.update {
+                    it.copy(administrador = it.administrador.copy(mensajeExito = "La contraseña de ${solicitud.usuario} fue cambiada."))
+                }
+            } catch (e: HttpException) {
+                _state.update {
+                    it.copy(administrador = it.administrador.copy(mensajeError = "Esta solicitud ya había sido revisada."))
+                }
+            } catch (e: Exception) {
+                println("Error al aceptar: ${e.localizedMessage}")
+                _state.update {
+                    it.copy(administrador = it.administrador.copy(mensajeError = "No se pudo aceptar. Revisa la conexión e inténtalo de nuevo."))
+                }
+            }
+            cargarSolicitudes()
+        }
+    }
+
+    fun rechazarSolicitud(solicitud: SolicitudResponse) {
+        viewModelScope.launch {
+            try {
+                solicitudRepository.rechazarSolicitud(solicitud.id)
+                _state.update {
+                    it.copy(administrador = it.administrador.copy(mensajeExito = "Se rechazó la solicitud de ${solicitud.usuario}. Su contraseña no cambia."))
+                }
+            } catch (e: HttpException) {
+                _state.update {
+                    it.copy(administrador = it.administrador.copy(mensajeError = "Esta solicitud ya había sido revisada."))
+                }
+            } catch (e: Exception) {
+                println("Error al rechazar: ${e.localizedMessage}")
+                _state.update {
+                    it.copy(administrador = it.administrador.copy(mensajeError = "No se pudo rechazar. Revisa la conexión e inténtalo de nuevo."))
+                }
+            }
+            cargarSolicitudes()
+        }
+    }
+
+    fun cerrarMensajeAdministrador() {
+        _state.update {
+            it.copy(administrador = it.administrador.copy(mensajeExito = null, mensajeError = null))
+        }
     }
 }

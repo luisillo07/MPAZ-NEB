@@ -23,6 +23,7 @@ import com.example.mpaz_real_real.viewmodel.CargaViewModel
 import com.example.mpaz_real_real.viewmodel.LoginViewModel
 import com.example.mpaz_real_real.viewmodel.ActividadViewModel
 import com.example.mpaz_real_real.viewmodel.CatalogoViewModel
+import com.example.mpaz_real_real.ui.screen.AdministradorScreen
 
 @Composable
 fun AppNavigation() {
@@ -77,6 +78,9 @@ fun AppNavigation() {
         }
         composable(Screen.AsignarActividad.route) {
             AsignarActividadScreen(navController = navController, viewModel = catalogoViewModel, loginViewModel = loginViewModel)
+        }
+        composable(Screen.Administrador.route) {
+            AdministradorScreen(navController = navController, viewModel = loginViewModel)
         }
     }
 }
