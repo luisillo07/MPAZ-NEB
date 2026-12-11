@@ -47,7 +47,10 @@ fun AsignarActividadScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            EncabezadoAsistente(titulo = "Asignar actividad")
+            EncabezadoAsistente(
+                titulo = "Asignar actividad",
+                derecha = { BotonCatalogo("Volver", { navController.popBackStack() }) }
+            )
 
             Column(
                 modifier = Modifier
@@ -78,7 +81,7 @@ fun AsignarActividadScreen(
                             error = formulario.errores.estudiante
                         )
                         CampoFormulario(
-                            etiqueta = "Hora límite (dd/MM/yyyy HH:mm)",
+                            etiqueta = "Hora límite (dd/mm/aaaa hh:mm)",
                             valor = formulario.fecha,
                             onValorChange = viewModel::onAsignarFechaChange,
                             modifier = Modifier.weight(1f),
@@ -105,7 +108,7 @@ fun AsignarActividadScreen(
                         error = formulario.errores.estudiante
                     )
                     CampoFormulario(
-                        etiqueta = "Hora límite (dd/MM/yyyy HH:mm)",
+                        etiqueta = "Hora límite (dd/mm/aaaa hh:mm)",
                         valor = formulario.fecha,
                         onValorChange = viewModel::onAsignarFechaChange,
                         modifier = Modifier.fillMaxWidth(),

@@ -33,9 +33,8 @@ import com.example.mpaz_real_real.ui.components.TarjetaVacia
 import com.example.mpaz_real_real.ui.utils.colorFondoNoDisponible
 import com.example.mpaz_real_real.ui.utils.obtenerMedidasAsistente
 import com.example.mpaz_real_real.viewmodel.CatalogoViewModel
+import com.example.mpaz_real_real.ui.components.BotonCatalogo
 
-// Ancho de cada tarjeta de filtro. Con este ancho, en un celular en vertical se ven dos tarjetas
-// completas y la tercera asoma cortada en el borde de la pantalla, avisando que hay más.
 private val ANCHO_FILTRO = 150.dp
 
 @Composable
@@ -47,12 +46,8 @@ fun SeleccionarActividadScreen(
     val asistente = estado.asistente
     val visibles = estado.actividadesParaAsignar
 
-    // Márgenes según el tamaño de la pantalla (Compacta, Mediana o Expandida).
     val medidas = obtenerMedidasAsistente()
 
-    // Código de la actividad desactivada que se tocó (null = no hay aviso). Si no es null se
-    // muestra el aviso de "Actividad no disponible". rememberSaveable (cap. 58 del profe) hace
-    // que el aviso no desaparezca si se gira el celular.
     var actividadNoDisponible by rememberSaveable { mutableStateOf<String?>(null) }
 
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -61,26 +56,19 @@ fun SeleccionarActividadScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Parte fija de arriba: el mismo encabezado que las otras pantallas del asistente
-            // (sin botón: para volver se usa la barra de navegación del celular).
-            EncabezadoAsistente(titulo = "Seleccionar actividad")
+            EncabezadoAsistente(
+                titulo = "Seleccionar actividad",
+                derecha = { BotonCatalogo("Volver", { navController.popBackStack() }) }
+            )
 
-            // Parte de abajo: los filtros y la lista se desplazan juntos. Esta lista NO lleva
-            // margen a los lados, porque el carrusel de filtros tiene que llegar hasta el borde
-            // de la pantalla; cada elemento se pone su propio margen.
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item { Spacer(modifier = Modifier.height(4.dp)) }
 
-                // Los filtros se aplican al instante: al elegir una opción la lista cambia. Las
-                // tarjetas son altas, salvo en una pantalla muy baja (celular en horizontal),
-                // donde quitarían demasiado espacio a la lista.
                 item {
                     if (medidas.expandida) {
-                        // Pantalla ancha (tableta o celular en horizontal): caben las cuatro
-                        // tarjetas, así que se reparten el ancho y no hace falta deslizar.
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -93,9 +81,6 @@ fun SeleccionarActividadScreen(
                             TarjetaFiltro("Dificultad", asistente.dificultad, estado.opcionesDificultadAsistente, viewModel::onAsistenteDificultadChange, Modifier.weight(1f), grande = !medidas.alturaCompacta)
                         }
                     } else {
-                        // Filtros en fila: se deslizan hacia la izquierda para ver los que no
-                        // caben. El margen va dentro de la fila (contentPadding) para que al
-                        // deslizar las tarjetas salgan por el borde de la pantalla.
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = medidas.margen),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -126,7 +111,6 @@ fun SeleccionarActividadScreen(
                                         viewModel.onSeleccionarActividad(actividad)
                                         navController.navigate(Screen.AsignarActividad.route)
                                     } else {
-                                        // No se puede asignar: se avisa en vez de avanzar.
                                         actividadNoDisponible = actividad.codigo
                                     }
                                 }
@@ -151,7 +135,6 @@ fun SeleccionarActividadScreen(
         }
     }
 
-    // Aviso con el color de la materia (el mismo tono apagado de la tarjeta desactivada).
     val tocada = estado.actividadPorCodigo(actividadNoDisponible ?: "")
     if (tocada != null) {
         DialogoAviso(

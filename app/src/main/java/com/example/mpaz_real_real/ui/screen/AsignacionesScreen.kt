@@ -49,6 +49,7 @@ import com.example.mpaz_real_real.viewmodel.CatalogoViewModel
 import com.example.mpaz_real_real.ui.components.DialogoAviso
 import com.example.mpaz_real_real.ui.components.DialogoError
 import com.example.mpaz_real_real.ui.utils.colorTextoEstado
+import androidx.compose.runtime.LaunchedEffect
 
 @Composable
 fun AsignacionesScreen(
@@ -66,6 +67,10 @@ fun AsignacionesScreen(
     val medidas = obtenerMedidasAsistente()
 
     var confirmarSalida by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        viewModel.recargarAsistente()
+    }
 
     val total = asistente.asignaciones.size
     val pendientes = asistente.asignaciones.count { it.estado == "pendiente" }
@@ -85,7 +90,7 @@ fun AsignacionesScreen(
         ) {
             EncabezadoAsistente(titulo = "Asignaciones") {
                 BotonCatalogo(
-                    texto = "Salir sesión",
+                    texto = "Cerrar sesión",
                     onClick = { confirmarSalida = true }
                 )
             }
@@ -189,7 +194,7 @@ fun AsignacionesScreen(
         DialogoAsignada(codigoAsignado, viewModel::onCerrarMensajeAsistente)
     } else if (mensajeExito != null) {
         DialogoAviso(
-            titulo = "Listo",
+            titulo = "Todo salió bien",
             mensaje = mensajeExito,
             fondo = colorFondoEstado("finalizada"),
             onCerrar = viewModel::onCerrarMensajeAsistente,
@@ -199,7 +204,7 @@ fun AsignacionesScreen(
     }
 
     if (mensajeError != null) {
-        DialogoError("Error", mensajeError, viewModel::onCerrarErrorAsistente)
+        DialogoError("Algo salió mal", mensajeError, viewModel::onCerrarErrorAsistente)
     }
 
     if (confirmarSalida) {

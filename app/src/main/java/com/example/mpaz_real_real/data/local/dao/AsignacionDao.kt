@@ -21,6 +21,12 @@ interface AsignacionDao {
     @Query("SELECT * FROM respuestas ORDER BY codigoTemporal, numeroPregunta")
     fun observarRespuestas(): Flow<List<RespuestaEntregada>>
 
+    @Query("SELECT * FROM asignaciones ORDER BY rowid")
+    suspend fun obtenerAsignaciones(): List<Asignacion>
+
+    @Query("SELECT * FROM respuestas ORDER BY codigoTemporal, numeroPregunta")
+    suspend fun obtenerRespuestas(): List<RespuestaEntregada>
+
     @Query("SELECT * FROM asignaciones WHERE codigoTemporal = :codigo")
     suspend fun buscarAsignacion(codigo: String): Asignacion?
 

@@ -58,7 +58,9 @@ fun ResumenAsignacionScreen(
         var aciertos = 0
         var errores = 0
         var noRespondidas = 0
+        var intentosUsados = 0
         respuestas.forEach { respuesta ->
+            if (respuesta.cantidadIntentos > intentosUsados) intentosUsados = respuesta.cantidadIntentos
             val indice = respuesta.numeroPregunta - 1
             if (indice in 0..preguntas.size - 1) {
                 if (respuesta.alternativaElegida == -1) {
@@ -77,7 +79,10 @@ fun ResumenAsignacionScreen(
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                EncabezadoAsistente(titulo = "Asignación y resultados")
+                EncabezadoAsistente(
+                    titulo = "Asignación y resultados",
+                    derecha = { BotonCatalogo("Volver", { navController.popBackStack() }) }
+                )
 
                 Column(
                     modifier = Modifier
@@ -150,7 +155,7 @@ fun ResumenAsignacionScreen(
                             TarjetasDeResultados(
                                 aciertos = aciertos,
                                 errores = if (terminada) errores + noRespondidas else errores,
-                                intentos = actividad?.intentosPermitidos,
+                                intentos = intentosUsados,
                                 separacion = medidas.separacion
                             )
                             Text(
@@ -179,7 +184,7 @@ fun ResumenAsignacionScreen(
 
         if (asistente.mensajeExito != null) {
             DialogoAviso(
-                titulo = "Listo",
+                titulo = "Todo salió bien",
                 mensaje = asistente.mensajeExito,
                 fondo = colorFondoEstado("finalizada"),
                 onCerrar = {
@@ -191,7 +196,7 @@ fun ResumenAsignacionScreen(
             )
         }
         if (asistente.mensajeError != null) {
-            DialogoError("Error", asistente.mensajeError, viewModel::onCerrarErrorAsistente)
+            DialogoError("Algo salió mal", asistente.mensajeError, viewModel::onCerrarErrorAsistente)
         }
     }
 }

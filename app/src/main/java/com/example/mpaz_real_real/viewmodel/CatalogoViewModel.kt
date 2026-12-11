@@ -451,6 +451,13 @@ open class CatalogoViewModel(
             )
         }
     }
+    fun recargarAsistente() {
+        viewModelScope.launch {
+            val asignaciones = asignacionDao.obtenerAsignaciones()
+            val respuestas = asignacionDao.obtenerRespuestas()
+            actualizarAsistente { it.copy(asignaciones = asignaciones, respuestas = respuestas) }
+        }
+    }
 
     fun onAsignacionClick(asignacion: Asignacion) {
         actualizarAsistente {
@@ -538,7 +545,7 @@ open class CatalogoViewModel(
         val errorFecha = if (formulario.fecha.isBlank()) {
             "Escribe la hora límite de la actividad"
         } else if (fechaLimite == null) {
-            "La fecha está mal escrita o no existe. Escríbela como dd/mm/yyyy hh:mm"
+            "La fecha está mal escrita o no existe. Escríbela como dd/mm/aaaa hh:mm."
         } else if (fechaLimite <= System.currentTimeMillis()) {
             "La hora límite ya pasó"
         } else {
@@ -789,7 +796,7 @@ open class CatalogoViewModel(
     }
 
     private fun armarMensaje(faltantes: List<String>): String {
-        var texto = "Error: Falta decidir "
+        var texto = "Falta decidir "
         for (i in 0..faltantes.size - 1) {
             if (i > 0 && i == faltantes.size - 1) {
                 texto = texto + " y "
@@ -798,6 +805,6 @@ open class CatalogoViewModel(
             }
             texto = texto + faltantes[i]
         }
-        return texto
+        return texto + "."
     }
 }
