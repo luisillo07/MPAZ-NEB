@@ -5,9 +5,11 @@ import org.springframework.stereotype.Component;
 import com.example.mpaz_neb.api.model.Actividad;
 import com.example.mpaz_neb.api.model.Estudiante;
 import com.example.mpaz_neb.api.model.Pregunta;
+import com.example.mpaz_neb.api.model.Usuario;
 import com.example.mpaz_neb.api.repository.ActividadRepository;
 import com.example.mpaz_neb.api.repository.EstudianteRepository;
 import com.example.mpaz_neb.api.repository.PreguntaRepository;
+import com.example.mpaz_neb.api.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 
 @Component
@@ -16,9 +18,20 @@ public class DataInitializer implements CommandLineRunner {
     private final EstudianteRepository estudianteRepository;
     private final ActividadRepository actividadRepository;
     private final PreguntaRepository preguntaRepository;
+    private final UsuarioRepository usuarioRepository;
 
     @Override
     public void run(String... args) throws Exception {
+        if (usuarioRepository.count() == 0) {
+            usuarioRepository.save(Usuario.builder().usuario("administrador").contrasenia("1234").tipoUsuario("administrador").build());
+            usuarioRepository.save(Usuario.builder().usuario("docente").contrasenia("1234").tipoUsuario("docente").build());
+            for (int i = 1; i < 3; i++) {
+                usuarioRepository.save(Usuario.builder().usuario("asistente" + i).contrasenia("1234." + i).tipoUsuario("asistente").build());
+            }
+            for (int i = 1; i < 7; i++) {
+                usuarioRepository.save(Usuario.builder().usuario("estudiante" + i).contrasenia("1234." + i).tipoUsuario("estudiante").build());
+            }
+        }
         if (estudianteRepository.count() > 0) {
             return;
         }
