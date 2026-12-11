@@ -71,6 +71,7 @@ fun AdministradorScreen(
 
     var porConfirmar by remember { mutableStateOf<Pair<SolicitudResponse, Boolean>?>(null) }
     var confirmarSalida by remember { mutableStateOf(false) }
+    var ultimaFueAceptar by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
         viewModel.cargarSolicitudes()
@@ -99,6 +100,7 @@ fun AdministradorScreen(
             textoCancelar = "Cancelar",
             onConfirmar = {
                 porConfirmar = null
+                ultimaFueAceptar = aceptar
                 if (aceptar) viewModel.aceptarSolicitud(solicitud) else viewModel.rechazarSolicitud(solicitud)
             },
             onCancelar = { porConfirmar = null }
@@ -109,7 +111,7 @@ fun AdministradorScreen(
     val mensajeError = estado.mensajeError
     if (mensajeExito != null) {
         DialogoAviso(
-            titulo = "Solicitud aceptada",
+            titulo = if (ultimaFueAceptar) "Solicitud aceptada" else "Solicitud rechazada",
             mensaje = mensajeExito,
             fondo = colorFondoEstado("finalizada"),
             onCerrar = viewModel::cerrarMensajeAdministrador,
@@ -117,7 +119,7 @@ fun AdministradorScreen(
             colorEtiqueta = colorTextoEstado("finalizada")
         )
     } else if (mensajeError != null) {
-        DialogoError("Solicitud Rechazada", mensajeError, viewModel::cerrarMensajeAdministrador)
+        DialogoError("No se pudo completar", mensajeError, viewModel::cerrarMensajeAdministrador)
     }
 
     if (confirmarSalida) {
