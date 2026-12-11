@@ -8,6 +8,7 @@ data class ResultadoEntity(
     @PrimaryKey
     val id: String,
     val codigoActividad: String,
+    val codigoTemporal: String,
     val respuestas: String,
     val aciertos: Int,
     val errores: Int,

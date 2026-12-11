@@ -46,8 +46,6 @@ fun MisActividadesScreen(
     loginViewModel: LoginViewModel
 ) {
     val estado by viewModel.estado.collectAsState()
-    val actividades by viewModel.actividades.collectAsState()
-    val resultados by viewModel.resultados.collectAsState()
     val sesion by loginViewModel.state.collectAsState()
     val medidas = obtenerMedidasAsistente()
     val entradaActual by navController.currentBackStackEntryAsState()
@@ -66,10 +64,6 @@ fun MisActividadesScreen(
         }
     }
 
-    val porHacer = actividades.count { actividad ->
-        resultados.count { it.codigoActividad == actividad.codigo } < (actividad.intentosPermitidos ?: 0)
-    }
-
     val saludo: @Composable () -> Unit = {
         TarjetaEstudiante(fondo = Color.White) {
             Text(
@@ -78,10 +72,10 @@ fun MisActividadesScreen(
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = when (porHacer) {
+                text = when (estado.porHacer) {
                     0 -> "No tienes actividades por hacer."
                     1 -> "Tienes 1 actividad por hacer."
-                    else -> "Tienes $porHacer actividades por hacer."
+                    else -> "Tienes ${estado.porHacer} actividades por hacer."
                 },
                 style = estiloTextoEstudiante()
             )
@@ -104,20 +98,20 @@ fun MisActividadesScreen(
                 fontWeight = FontWeight.Bold
             )
         }
-        if (actividades.isEmpty()) {
+        if (estado.misActividades.isEmpty()) {
             item {
                 TarjetaVacia(
                     titulo = "No hay actividades por ahora",
-                    mensaje = "Cuando tu profesor o profesora active una, aparecerá aquí."
+                    mensaje = "Cuando te asignen una, aparecerá aquí."
                 )
             }
         }
-        items(items = actividades, key = { actividad -> actividad.codigo }) { actividad ->
+        items(items = estado.misActividades, key = { asignada -> asignada.asignacion.codigoTemporal }) { asignada ->
             TarjetaActividadEstudiante(
-                actividad = actividad,
-                intentosUsados = resultados.count { it.codigoActividad == actividad.codigo },
+                actividad = asignada.actividad,
+                intentosUsados = asignada.intentosUsados,
                 botonAncho = medidas.expandida,
-                onEntrar = { onEntrar(actividad.codigo) }
+                onEntrar = { viewModel.onElegirAsignacion(asignada.asignacion.codigoTemporal, sesion.usuarioSesion) }
             )
         }
     }
@@ -130,7 +124,7 @@ fun MisActividadesScreen(
         ) {
             EncabezadoAsistente(
                 titulo = "Mis actividades",
-                etiqueta = "ESTUDIANTE · 2.º BÁSICO",
+                etiqueta = "ESTUDIANTE",
                 derecha = { BotonCatalogo("Salir sesión", onSalir) }
             )
             if (medidas.expandida) {
@@ -178,7 +172,7 @@ fun MisActividadesScreen(
             mensaje = "Entrarás a «${actividadElegida.nombre}».",
             textoConfirmar = "Entrar",
             textoCancelar = "Cancelar",
-            onConfirmar = { onEntrar(actividadElegida.codigo) },
+            onConfirmar = { onEntrar(estado.codigoTemporal)},
             onCancelar = viewModel::onCancelarCodigo,
             etiqueta = "Código temporal",
             fondo = colorFondo(actividadElegida.modulo)
