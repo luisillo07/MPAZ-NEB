@@ -398,8 +398,7 @@ open class CatalogoViewModel(
         val textoBase = if (formulario.esNuevo) "Actividad creada" else "Actividad guardada"
         val mensaje = if (esBorrador) textoBase + " como borrador porque faltan datos" else textoBase
 
-        _state.update { it.copy(mensajeExito = mensaje) }
-        guardarEnBd(actividad, formulario.preguntas, formulario.esNuevo)
+        guardarEnBd(actividad, formulario.preguntas, formulario.esNuevo, mensaje)
         reiniciarFiltros()
         return true
     }
@@ -694,13 +693,15 @@ open class CatalogoViewModel(
         viewModelScope.launch {
             try {
                 dao.actualizar(actividad)
+                enviarAlServidor(listOf(actividad.codigo))
             } catch (e: Exception) {
+                println("Error al cambiar el estado de ${actividad.codigo}: ${e.localizedMessage}")
+                _state.update { it.copy(enviando = false, mensajeError = "No se pudo cambiar el estado de la actividad. Inténtalo de nuevo.") }
             }
-            enviarAlServidor(listOf(actividad.codigo))
         }
     }
 
-    private fun guardarEnBd(actividad: Actividad, preguntas: List<Pregunta>, esNueva: Boolean) {
+    private fun guardarEnBd(actividad: Actividad, preguntas: List<Pregunta>, esNueva: Boolean, mensaje: String) {
         _state.update { it.copy(enviando = true) }
         viewModelScope.launch {
             try {
@@ -711,9 +712,12 @@ open class CatalogoViewModel(
                 }
                 dao.borrarPreguntasDe(actividad.codigo)
                 preguntas.forEach { dao.insertarPregunta(it.copy(id = 0, actividadCodigo = actividad.codigo)) }
+                _state.update { it.copy(mensajeExito = mensaje) }
+                enviarAlServidor(listOf(actividad.codigo))
             } catch (e: Exception) {
+                println("Error al guardar ${actividad.codigo}: ${e.localizedMessage}")
+                _state.update { it.copy(enviando = false, mensajeError = "No se pudo guardar la actividad. Inténtalo de nuevo.") }
             }
-            enviarAlServidor(listOf(actividad.codigo))
         }
     }
 
