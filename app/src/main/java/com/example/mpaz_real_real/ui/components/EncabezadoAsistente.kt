@@ -15,14 +15,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.mpaz_real_real.ui.utils.obtenerMedidasAsistente
 
-// Franja gris clara de arriba de las pantallas del asistente: etiqueta pequeña "ASISTENTE DE
-// AULA", un título grande y, si se pasa, algo a la derecha (por ejemplo el botón de salir). Va
-// dentro del contenido (debajo de la barra de estado del celular), no en una TopAppBar. Mide
-// unos 66 dp, así su borde inferior queda a unos 88 dp del borde de la pantalla. El margen de los
-// lados cambia según el tamaño de la pantalla (Compacta, Mediana o Expandida).
 @Composable
 fun EncabezadoAsistente(
     titulo: String,
+    etiqueta: String = "ASISTENTE DE AULA",
     derecha: @Composable () -> Unit = {}
 ) {
     val medidas = obtenerMedidasAsistente()
@@ -39,10 +35,8 @@ fun EncabezadoAsistente(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                // bodySmall ya mide 12 sp y fija la altura de la línea en 16 dp; así el encabezado
-                // no crece aunque la letra sea más grande que antes (10 sp).
                 Text(
-                    text = "ASISTENTE DE AULA",
+                    text = etiqueta,
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(

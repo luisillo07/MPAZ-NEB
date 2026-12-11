@@ -3,6 +3,7 @@ package com.example.mpaz_real_real.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -29,6 +30,7 @@ fun FilaAlternativa(
             onValueChange = onValorChange,
             label = { Text("Alternativa $letra") },
             singleLine = true,
+            shape = MaterialTheme.shapes.medium,
             modifier = Modifier.weight(1f)
         )
         RadioButton(
