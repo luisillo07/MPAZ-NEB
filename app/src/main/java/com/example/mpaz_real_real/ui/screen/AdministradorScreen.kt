@@ -58,6 +58,7 @@ import com.example.mpaz_real_real.ui.components.DialogoConfirmar
 import com.example.mpaz_real_real.ui.components.DialogoError
 import com.example.mpaz_real_real.ui.utils.obtenerMedidasAsistente
 import com.example.mpaz_real_real.viewmodel.LoginViewModel
+import androidx.compose.runtime.saveable.rememberSaveable
 
 @Composable
 fun AdministradorScreen(
@@ -70,8 +71,8 @@ fun AdministradorScreen(
     val medidas = obtenerMedidasAsistente()
 
     var porConfirmar by remember { mutableStateOf<Pair<SolicitudResponse, Boolean>?>(null) }
-    var confirmarSalida by remember { mutableStateOf(false) }
-    var ultimaFueAceptar by remember { mutableStateOf(true) }
+    var confirmarSalida by rememberSaveable { mutableStateOf(false) }
+    var ultimaFueAceptar by rememberSaveable { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
         viewModel.cargarSolicitudes()
@@ -267,7 +268,7 @@ private fun EncabezadoAdministrador(
                     fontWeight = FontWeight.Bold
                 )
             }
-            BotonCatalogo(texto = "Salir sesión", onClick = onSalir)
+            BotonCatalogo(texto = "Cerrar sesión", onClick = onSalir)
         }
     }
 }
