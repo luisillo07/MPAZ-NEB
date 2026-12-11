@@ -109,7 +109,15 @@ open class LoginViewModel(
                 usuarioDao.insertar(usuarioApi)
                 usuarioApi
             } catch (e: HttpException) {
-                null
+                if (e.code() == 404) {
+                    null
+                } else {
+                    println("El servidor respondió con error ${e.code()}, se revisa Room")
+                    usuarioDao.buscar(
+                        usuario = estadoActual.usuario,
+                        contrasenia = estadoActual.contrasenia
+                    )
+                }
             } catch (e: Exception) {
                 println("Sin conexión con la API, se revisa Room: ${e.localizedMessage}")
                 usuarioDao.buscar(
@@ -213,8 +221,18 @@ open class LoginViewModel(
                 solicitudRepository.crearSolicitud(recuperar.usuario, recuperar.nuevaContrasenia)
                 _state.update { it.copy(recuperar = null, solicitudEnviada = true) }
             } catch (e: HttpException) {
-                _state.update {
-                    it.copy(recuperar = it.recuperar?.copy(errorUsuario = "Ese usuario no existe"))
+                if (e.code() == 404) {
+                    _state.update {
+                        it.copy(recuperar = it.recuperar?.copy(errorUsuario = "Ese usuario no existe"))
+                    }
+                } else {
+                    _state.update {
+                        it.copy(
+                            recuperar = it.recuperar?.copy(
+                                errorServidor = "El servidor tuvo un problema (error ${e.code()}). Inténtalo de nuevo."
+                            )
+                        )
+                    }
                 }
             } catch (e: Exception) {
                 println("Error al enviar la solicitud: ${e.localizedMessage}")
