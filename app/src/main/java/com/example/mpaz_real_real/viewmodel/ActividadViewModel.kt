@@ -17,13 +17,17 @@ import android.net.Uri
 import java.io.FileOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.stateIn
 
 import java.util.UUID
 import com.example.mpaz_real_real.repository.PokemonRepository
 import com.example.mpaz_real_real.data.local.dao.ActividadDao
 import com.example.mpaz_real_real.data.local.dao.ResultadoDao
+import com.example.mpaz_real_real.data.local.dao.AsignacionDao
+import com.example.mpaz_real_real.model.Actividad
+import com.example.mpaz_real_real.model.Asignacion
+import com.example.mpaz_real_real.model.Estudiante
+import com.example.mpaz_real_real.model.ActividadAsignada
+import com.example.mpaz_real_real.model.RespuestaEntregada
 
 open class ActividadViewModel(
     application: Application
@@ -38,29 +42,108 @@ open class ActividadViewModel(
     }
     protected open val resultadoDao: ResultadoDao by lazy { database.resultadoDao }
     protected open val actividadDao: ActividadDao by lazy { database.actividadDao }
+    protected open val asignacionDao: AsignacionDao by lazy { database.asignacionDao }
     private val contentResolver = application.contentResolver
     protected open val pokemonRepository = PokemonRepository()
     private val _estado = MutableStateFlow(ActividadUiState())
     val estado: StateFlow<ActividadUiState> = _estado.asStateFlow()
-    val resultados = resultadoDao.obtenerResultados().stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = emptyList()
-    )
-    val actividades = actividadDao.observarDisponibles().stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = emptyList()
-    )
-    fun cargarActividad(codigo: String) {
+    fun cargarEstudiante(usuario: String) {
+        if (_estado.value.usuarioEstudiante == usuario) return
+        _estado.update {
+            it.copy(
+                usuarioEstudiante = usuario,
+                nombreEstudiante = "",
+                misActividades = emptyList(),
+                codigoTemporal = "",
+                errorCodigo = null,
+                actividadConfirmada = null
+            )
+        }
+        viewModelScope.launch {
+            val estudiante = asignacionDao.buscarEstudianteDeUsuario(usuario)
+            val nombre = if (estudiante != null) estudiante.nombre else usuario
+            val asignaciones = if (estudiante != null) asignacionDao.buscarAsignacionesDeEstudiante(estudiante.codigo) else emptyList()
+            val ahora = System.currentTimeMillis()
+            val lista = mutableListOf<ActividadAsignada>()
+            asignaciones.forEach { asignacion ->
+                val actividad = actividadDao.buscar(asignacion.actividadCodigo)
+                val vigente = asignacion.estado != "finalizada" && asignacion.fechaLimite >= ahora
+                if (vigente && actividad != null && actividad.estado == "disponible") {
+                    lista.add(ActividadAsignada(asignacion, actividad, resultadoDao.contarIntentos(asignacion.codigoTemporal)))
+                }
+            }
+            _estado.update { it.copy(nombreEstudiante = nombre, misActividades = lista) }
+        }
+    }
+
+    fun onElegirAsignacion(codigo: String, usuario: String) {
+        _estado.update { it.copy(codigoTemporal = codigo, errorCodigo = null) }
+        onValidarCodigo(usuario)
+    }
+
+    fun onCodigoChange(valor: String) {
+        if (valor.length <= 6 && valor.all { it.isDigit() }) {
+            _estado.update { it.copy(codigoTemporal = valor, errorCodigo = null) }
+        }
+    }
+
+    fun onValidarCodigo(usuario: String) {
+        val codigo = _estado.value.codigoTemporal
+        viewModelScope.launch {
+            val asignacion = asignacionDao.buscarAsignacion(codigo)
+            val estudiante = asignacionDao.buscarEstudianteDeUsuario(usuario)
+            val actividad = if (asignacion != null) actividadDao.buscar(asignacion.actividadCodigo) else null
+            val usados = if (asignacion != null) resultadoDao.contarIntentos(asignacion.codigoTemporal) else 0
+            val error = mensajeCodigo(codigo, asignacion, estudiante, actividad, usados, System.currentTimeMillis())
+            _estado.update {
+                it.copy(
+                    errorCodigo = error,
+                    actividadConfirmada = if (error == null) actividad else null
+                )
+            }
+        }
+    }
+
+    fun onCancelarCodigo() {
+        _estado.update { it.copy(actividadConfirmada = null) }
+    }
+
+    private fun mensajeCodigo(
+        codigo: String,
+        asignacion: Asignacion?,
+        estudiante: Estudiante?,
+        actividad: Actividad?,
+        usados: Int,
+        ahora: Long
+    ): String? {
+        if (codigo.isEmpty()) return "Escribe tu código."
+        if (codigo.length < 6) return "El código tiene 6 números."
+        if (asignacion == null) return "Ese código no existe."
+        if (estudiante == null || estudiante.codigo != asignacion.estudianteCodigo) return "Ese código no es tuyo."
+        if (asignacion.estado == "finalizada") return "Esa actividad ya fue terminada."
+        if (asignacion.fechaLimite < ahora) return "El plazo de esa actividad terminó."
+        if (actividad == null || actividad.estado != "disponible") return "Esa actividad no está disponible."
+        if (usados >= (actividad.intentosPermitidos ?: 0)) return "Ya usaste todos los intentos de esa actividad."
+        return null
+    }
+
+    fun cargarActividad(codigoTemporal: String) {
         _estado.value = ActividadUiState()
         viewModelScope.launch {
-            val actividad = actividadDao.buscar(codigo)
-            val preguntas = actividadDao.obtenerPreguntas(codigo)
-            val usados = resultadoDao.contarIntentos(codigo)
-            if (actividad != null) {
+            val asignacion = asignacionDao.buscarAsignacion(codigoTemporal)
+            val actividad = if (asignacion != null) actividadDao.buscar(asignacion.actividadCodigo) else null
+            if (asignacion != null && actividad != null) {
+                val preguntas = actividadDao.obtenerPreguntas(actividad.codigo)
+                val usados = resultadoDao.contarIntentos(codigoTemporal)
+                val enDesarrollo = asignacion.copy(
+                    estado = "en desarrollo",
+                    inicio = asignacion.inicio ?: System.currentTimeMillis(),
+                    intentoAbierto = true
+                )
+                asignacionDao.actualizarAsignacion(enDesarrollo)
                 _estado.value = ActividadUiState(
                     actividad = actividad,
+                    asignacion = enDesarrollo,
                     preguntas = preguntas,
                     respuestas = preguntas.map { null },
                     intentosUsados = usados
@@ -108,11 +191,19 @@ open class ActividadViewModel(
     fun onEnviar() {
         val actual = _estado.value
         val actividad = actual.actividad?: return
+        val asignacion = actual.asignacion ?: return
+        val usados = actual.intentosUsados + 1
+        val terminada = usados >= (actividad.intentosPermitidos ?: 0)
+        val actualizada = asignacion.copy(
+            estado = if (terminada) "finalizada" else "en desarrollo",
+            intentoAbierto = false
+        )
         viewModelScope.launch{
             resultadoDao.insertar(
                 ResultadoEntity(
                     id = UUID.randomUUID().toString(),
                     codigoActividad = actividad.codigo,
+                    codigoTemporal = asignacion.codigoTemporal,
                     respuestas = actual.respuestas.toString(),
                     aciertos = (0 until actual.respuestas.size).count{esCorrecta(actual,it)},
                     errores = (0 until actual.respuestas.size).count{actual.respuestas[it] != null && !esCorrecta(actual,it)},
@@ -121,11 +212,25 @@ open class ActividadViewModel(
                     fecha = System.currentTimeMillis()
                 )
             )
+            asignacionDao.borrarRespuestasDe(asignacion.codigoTemporal)
+            actual.respuestas.forEachIndexed { indice, respuesta ->
+                asignacionDao.insertarRespuesta(
+                    RespuestaEntregada(
+                        id = UUID.randomUUID().toString(),
+                        codigoTemporal = asignacion.codigoTemporal,
+                        numeroPregunta = indice + 1,
+                        alternativaElegida = respuesta ?: -1,
+                        cantidadIntentos = usados
+                    )
+                )
+            }
+            asignacionDao.actualizarAsignacion(actualizada)
         }
         _estado.update{
             it.copy(
+                asignacion = actualizada,
                 mostrarConfirmacion = false,
-                intentosUsados = it.intentosUsados + 1,
+                intentosUsados = usados,
                 indiceRetroalimentacion = 0,
                 mensajeRetroalimentacion = armarMensaje(it,0)
             )
@@ -139,10 +244,10 @@ open class ActividadViewModel(
         viewModelScope.launch {
             try {
                 val pokemon = pokemonRepository.obtenerPokemon((1..151).random())
-                _estado.update { it.copy(mensajePokemon = "Tu Pokémon de hoy: ${pokemon.name}") }
+                _estado.update { it.copy(mensajePokemon = "Tu Pokémon de hoy: ${pokemon.name}", imagenPokemon = pokemon.sprites?.front_default) }
             } catch (e: Exception) {
                 println("Error al obtener el Pokémon: ${e.localizedMessage}")
-                _estado.update { it.copy(mensajePokemon = "No pudimos traer tu Pokémon. Revisa tu conexión a internet.") }
+                _estado.update { it.copy(mensajePokemon = "No pudimos traer tu Pokémon. Revisa tu conexión a internet.", imagenPokemon = null) }
             }
         }
     }
@@ -160,8 +265,14 @@ open class ActividadViewModel(
 
     fun onReintentar() {
         if (!_estado.value.quedanIntentos) return
+        val asignacion = _estado.value.asignacion
+        val abierta = if (asignacion != null) asignacion.copy(intentoAbierto = true) else null
+        if (abierta != null) {
+            viewModelScope.launch { asignacionDao.actualizarAsignacion(abierta) }
+        }
         _estado.update {
             it.copy(
+                asignacion = abierta,
                 indicePregunta = 0,
                 respuestas = it.respuestas.map { null },
                 errorRespuesta = null,

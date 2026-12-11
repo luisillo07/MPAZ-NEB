@@ -1,52 +1,44 @@
 package com.example.mpaz_real_real.ui.screen
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import com.example.mpaz_real_real.viewmodel.ActividadViewModel
-import androidx.navigation.NavController
-import com.example.mpaz_real_real.navigation.Screen
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import com.example.mpaz_real_real.model.ActividadUiState
-import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
-import androidx.compose.material3.MaterialTheme
-
-import androidx.compose.ui.tooling.preview.Preview
-import com.example.mpaz_real_real.ui.theme.Mpaz_real_realTheme
-
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.compose.rememberLauncherForActivityResult
-
-import com.example.mpaz_real_real.ui.components.PantallazoPregunta
-
-import androidx.compose.material3.Scaffold
-import com.example.mpaz_real_real.ui.components.EncabezadoActividad
-import com.example.mpaz_real_real.ui.utils.colorBoton
-import com.example.mpaz_real_real.ui.utils.colorFondo
-
-import com.example.mpaz_real_real.ui.components.BotonActividad
-
-import com.example.mpaz_real_real.ui.components.ContenedorTexto
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import com.example.mpaz_real_real.ui.theme.Beige
-
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import com.example.mpaz_real_real.ui.utils.obtenerWindowSizeClass
-import androidx.compose.animation.AnimatedVisibility
-
-import com.example.mpaz_real_real.data.local.actividadesIniciales
-import com.example.mpaz_real_real.data.local.preguntasIniciales
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+import com.example.mpaz_real_real.model.alternativas
+import com.example.mpaz_real_real.navigation.Screen
+import com.example.mpaz_real_real.ui.components.BarraAvance
+import com.example.mpaz_real_real.ui.components.BotonEstudiante
+import com.example.mpaz_real_real.ui.components.EncabezadoEstudiante
+import com.example.mpaz_real_real.ui.components.EtiquetaResultadoEstudiante
+import com.example.mpaz_real_real.ui.components.FilaRespuestaEstudiante
+import com.example.mpaz_real_real.ui.components.PantallazoPregunta
+import com.example.mpaz_real_real.ui.components.PildoraEstudiante
+import com.example.mpaz_real_real.ui.components.TarjetaEstudiante
+import com.example.mpaz_real_real.ui.components.TarjetaNuevoPokemon
+import com.example.mpaz_real_real.ui.components.TarjetaSeccion
+import com.example.mpaz_real_real.ui.components.estiloTextoEstudiante
+import com.example.mpaz_real_real.ui.utils.colorCabecera
+import com.example.mpaz_real_real.ui.utils.colorFondo
+import com.example.mpaz_real_real.ui.utils.obtenerMedidasAsistente
+import com.example.mpaz_real_real.viewmodel.ActividadViewModel
 
 @Composable
 fun RetroalimentacionScreen(
@@ -54,425 +46,166 @@ fun RetroalimentacionScreen(
     viewModel: ActividadViewModel
 ) {
     val estado by viewModel.estado.collectAsState()
-    val windowSizeClass = obtenerWindowSizeClass()
+    val actividad = estado.actividad
+    val medidas = obtenerMedidasAsistente()
+
     val lanzadorGaleria = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
-    ){uri -> viewModel.onPantallazoSeleccionado(uri)}
+    ) { uri -> viewModel.onPantallazoSeleccionado(uri) }
     val lanzadorArchivo = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/plain")
     ) { uri -> viewModel.guardarResumen(uri) }
-    val onSiguiente: () -> Unit = viewModel::onSiguienteRetroalimentacion
-    val onVolver: () -> Unit = {
-        navController.navigate(Screen.MisActividades.route) {
-            popUpTo(Screen.MisActividades.route) { inclusive = true }
-        }
-    }
-    val onAdjuntarPantallazo: () -> Unit = {lanzadorGaleria.launch("image/*")}
-    val onGuardarResumen: () -> Unit = {lanzadorArchivo.launch("resumen_${estado.actividad?.codigo}.txt")}
-    when (windowSizeClass.widthSizeClass) {
-        WindowWidthSizeClass.Compact -> RetroalimentacionCompacta(
-            estado = estado,
-            onSiguiente = onSiguiente,
-            onVolver = onVolver,
-            onAdjuntarPantallazo = onAdjuntarPantallazo,
-            onGuardarResumen = onGuardarResumen
-        )
-        WindowWidthSizeClass.Medium -> RetroalimentacionMediana(
-            estado = estado,
-            onSiguiente = onSiguiente,
-            onVolver = onVolver,
-            onAdjuntarPantallazo = onAdjuntarPantallazo,
-            onGuardarResumen = onGuardarResumen
-        )
-        WindowWidthSizeClass.Expanded -> RetroalimentacionExpandida(
-            estado = estado,
-            onSiguiente = onSiguiente,
-            onVolver = onVolver,
-            onAdjuntarPantallazo = onAdjuntarPantallazo,
-            onGuardarResumen = onGuardarResumen
-        )
-    }
-}
-
-@Composable
-fun RetroalimentacionCompacta(
-    estado: ActividadUiState,
-    onSiguiente: () -> Unit,
-    onVolver: () -> Unit,
-    onAdjuntarPantallazo: () -> Unit,
-    onGuardarResumen: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val actividad = estado.actividad
 
     if (actividad == null) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize()
         ) {
             CircularProgressIndicator()
         }
     } else {
         val pregunta = estado.preguntas[estado.indiceRetroalimentacion]
-        Scaffold(
-            topBar = {
-                EncabezadoActividad(
-                    modulo = actividad.modulo,
-                    curso = actividad.curso,
-                    nombre = actividad.nombre
+        val respuesta = estado.respuestas.getOrNull(estado.indiceRetroalimentacion)
+        val onVolver: () -> Unit = {
+            navController.navigate(Screen.MisActividades.route) {
+                popUpTo(Screen.MisActividades.route) { inclusive = true }
+            }
+        }
+
+        val alternativas = pregunta.alternativas()
+        val textoAlternativa: (Int) -> String = { posicion ->
+            "${listOf("A", "B", "C").getOrElse(posicion) { "" }}) ${alternativas.getOrElse(posicion) { "" }}"
+        }
+
+        val tarjetaPregunta: @Composable () -> Unit = {
+            TarjetaEstudiante(fondo = colorFondo(actividad.modulo)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    PildoraEstudiante(texto = "Pregunta ${estado.indiceRetroalimentacion + 1}")
+                    if (respuesta == null) {
+                        PildoraEstudiante(texto = "Sin responder")
+                    } else {
+                        EtiquetaResultadoEstudiante(correcta = respuesta == pregunta.correcta)
+                    }
+                }
+                Text(
+                    text = pregunta.enunciado,
+                    style = estiloTextoEstudiante(),
+                    fontWeight = FontWeight.Bold
                 )
-            },
-            containerColor = colorFondo(actividad.modulo),
-            modifier = modifier.fillMaxSize()
-        ) { innerPadding ->
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(16.dp)
-            ) {
-                item{
-                    Text(
-                        text = "Retroalimentación ${estado.indiceRetroalimentacion + 1} de ${estado.preguntas.size}",
-                        style = MaterialTheme.typography.titleLarge
+                if (respuesta != null) {
+                    FilaRespuestaEstudiante(
+                        etiqueta = "Tu respuesta",
+                        respuesta = textoAlternativa(respuesta),
+                        acierto = respuesta == pregunta.correcta
                     )
                 }
-                item{
-                    ContenedorTexto{
-                        Text(text = pregunta.enunciado,fontWeight = FontWeight.Bold)
-                        Text(text = estado.mensajeRetroalimentacion)
-                        if (pregunta.procedimiento.isNotBlank()) {
-                            Text(
-                                text = "Procedimiento: ${pregunta.procedimiento}",
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        if (estado.esUltimaRetroalimentacion && estado.mensajePokemon != null) {
-                            Text(
-                                text = estado.mensajePokemon,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
+                if (respuesta != pregunta.correcta && pregunta.correcta in alternativas.indices) {
+                    FilaRespuestaEstudiante(
+                        etiqueta = "Respuesta correcta",
+                        respuesta = textoAlternativa(pregunta.correcta),
+                        acierto = true
+                    )
                 }
-                if (estado.esUltimaRetroalimentacion){
-                    item{
-                        Column(verticalArrangement = Arrangement.spacedBy(20.dp)){
-                            if (estado.pantallazoPregunta == null){
-                                Text(text = "Adjunta un pantallazo de la pregunta que más te costó")
-                                BotonActividad(
-                                    texto = "Adjuntar pantallazo",
-                                    onClick = onAdjuntarPantallazo,
-                                    colorFondo = Beige
-                                )
-                            }
-                            AnimatedVisibility(visible = estado.pantallazoPregunta != null) {
-                                Text(text = "¡Ya subiste la imagen!")
-                            }
-                            PantallazoPregunta(uri = estado.pantallazoPregunta)
-                            AnimatedVisibility(visible = estado.resumenGuardado) {
-                                Text(text = "¡Ya guardaste el resumen!")
-                            }
-                            if (!estado.resumenGuardado){
-                                BotonActividad(
-                                    texto = "Guardar resumen del intento",
-                                    onClick = onGuardarResumen,
-                                    colorFondo = Beige
-                                )
-                            }
-                        }
-                    }
-                }
-                item{
-                    if (!estado.esUltimaRetroalimentacion){
-                        BotonActividad(texto = "Siguiente", onClick = onSiguiente, colorFondo = colorBoton(actividad.modulo))
-                    }else{
-                        BotonActividad(texto = "Volver a Actividades", onClick = onVolver, colorFondo = colorBoton(actividad.modulo))
-                    }
+                Text(text = estado.mensajeRetroalimentacion, style = estiloTextoEstudiante())
+                if (pregunta.procedimiento.isNotBlank()) {
+                    Text(
+                        text = "Procedimiento: ${pregunta.procedimiento}",
+                        style = estiloTextoEstudiante(),
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
-    }
-}
-
-@Composable
-fun RetroalimentacionMediana(
-    estado: ActividadUiState,
-    onSiguiente: () -> Unit,
-    onVolver: () -> Unit,
-    onAdjuntarPantallazo: () -> Unit,
-    onGuardarResumen: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val actividad = estado.actividad
-
-    if (actividad == null) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = modifier.fillMaxSize()
-        ) {
-            CircularProgressIndicator()
-        }
-    } else {
-        val pregunta = estado.preguntas[estado.indiceRetroalimentacion]
-        Scaffold(
-            topBar = {
-                EncabezadoActividad(
-                    modulo = actividad.modulo,
-                    curso = actividad.curso,
-                    nombre = actividad.nombre
-                )
-            },
-            containerColor = colorFondo(actividad.modulo),
-            modifier = modifier.fillMaxSize()
-        ) { innerPadding ->
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(16.dp)
-            ) {
-                item{
+        val cierre: @Composable () -> Unit = {
+            TarjetaNuevoPokemon(
+                mensaje = estado.mensajePokemon,
+                imagen = estado.imagenPokemon
+            )
+            TarjetaSeccion(titulo = "Pantallazo de la pregunta") {
+                if (estado.pantallazoPregunta == null) {
                     Text(
-                        text = "Retroalimentación ${estado.indiceRetroalimentacion + 1} de ${estado.preguntas.size}",
-                        style = MaterialTheme.typography.titleLarge
+                        text = "Adjunta un pantallazo de la pregunta que más te costó.",
+                        style = estiloTextoEstudiante()
+                    )
+                    BotonEstudiante(
+                        texto = "Adjuntar pantallazo",
+                        onClick = { lanzadorGaleria.launch("image/*") }
                     )
                 }
-                item{
-                    ContenedorTexto{
-                        Text(text = pregunta.enunciado,fontWeight = FontWeight.Bold)
-                        Text(text = estado.mensajeRetroalimentacion)
-                        if (pregunta.procedimiento.isNotBlank()) {
-                            Text(
-                                text = "Procedimiento: ${pregunta.procedimiento}",
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        if (estado.esUltimaRetroalimentacion && estado.mensajePokemon != null) {
-                            Text(
-                                text = estado.mensajePokemon,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
+                AnimatedVisibility(visible = estado.pantallazoPregunta != null) {
+                    Text(
+                        text = "¡Ya subiste la imagen!",
+                        style = estiloTextoEstudiante(),
+                        fontWeight = FontWeight.Bold
+                    )
                 }
-                item{
-                    Row {
-                        Spacer(modifier = Modifier.weight(1f))
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(20.dp),
-                            modifier = Modifier.weight(3f)
-                        ){
-                            if (estado.esUltimaRetroalimentacion){
-                                if (estado.pantallazoPregunta == null){
-                                    Text(text = "Adjunta un pantallazo de la pregunta que más te costó")
-                                    BotonActividad(
-                                        texto = "Adjuntar pantallazo",
-                                        onClick = onAdjuntarPantallazo,
-                                        colorFondo = Beige
-                                    )
-                                }
-                                AnimatedVisibility(visible = estado.pantallazoPregunta != null) {
-                                    Text(text = "¡Ya subiste la imagen!")
-                                }
-                                PantallazoPregunta(uri = estado.pantallazoPregunta)
-                                AnimatedVisibility(visible = estado.resumenGuardado) {
-                                    Text(text = "¡Ya guardaste el resumen!")
-                                }
-                                if (!estado.resumenGuardado){
-                                    BotonActividad(
-                                        texto = "Guardar resumen del intento",
-                                        onClick = onGuardarResumen,
-                                        colorFondo = Beige
-                                    )
-                                }
-                            }
-                            if (!estado.esUltimaRetroalimentacion){
-                                BotonActividad(texto = "Siguiente", onClick = onSiguiente, colorFondo = colorBoton(actividad.modulo))
-                            }else{
-                                BotonActividad(texto = "Volver a Actividades", onClick = onVolver, colorFondo = colorBoton(actividad.modulo))
-                            }
-                        }
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
+                PantallazoPregunta(uri = estado.pantallazoPregunta)
+            }
+            TarjetaSeccion(titulo = "Resumen del intento") {
+                AnimatedVisibility(visible = estado.resumenGuardado) {
+                    Text(
+                        text = "¡Ya guardaste el resumen!",
+                        style = estiloTextoEstudiante(),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                if (!estado.resumenGuardado) {
+                    BotonEstudiante(
+                        texto = "Guardar resumen del intento",
+                        onClick = { lanzadorArchivo.launch("resumen_${actividad.codigo}.txt") }
+                    )
                 }
             }
         }
-    }
-}
 
-@Composable
-fun RetroalimentacionExpandida(
-    estado: ActividadUiState,
-    onSiguiente: () -> Unit,
-    onVolver: () -> Unit,
-    onAdjuntarPantallazo: () -> Unit,
-    onGuardarResumen: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val actividad = estado.actividad
-
-    if (actividad == null) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = modifier.fillMaxSize()
-        ) {
-            CircularProgressIndicator()
-        }
-    } else {
-        val pregunta = estado.preguntas[estado.indiceRetroalimentacion]
-        Scaffold(
-            topBar = {
-                EncabezadoActividad(
-                    modulo = actividad.modulo,
-                    curso = actividad.curso,
-                    nombre = actividad.nombre
-                )
-            },
-            containerColor = colorFondo(actividad.modulo),
-            modifier = modifier.fillMaxSize()
-        ) { innerPadding ->
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(24.dp),
+        Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .padding(32.dp)
             ) {
-                item{
-                    Text(
-                        text = "Retroalimentación ${estado.indiceRetroalimentacion + 1} de ${estado.preguntas.size}",
-                        style = MaterialTheme.typography.titleLarge
+                EncabezadoEstudiante(
+                    titulo = actividad.nombre,
+                    etiqueta = "${actividad.modulo.uppercase()} · ${actividad.curso.uppercase()}",
+                    color = colorCabecera(actividad.modulo)
+                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = medidas.margen, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    BarraAvance(
+                        actual = estado.indiceRetroalimentacion + 1,
+                        total = estado.preguntas.size,
+                        etiqueta = "Retroalimentación",
+                        color = colorCabecera(actividad.modulo)
                     )
-                }
-                item{
-                    ContenedorTexto{
-                        Text(
-                            text = pregunta.enunciado,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = estado.mensajeRetroalimentacion,
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        if (pregunta.procedimiento.isNotBlank()) {
-                            Text(
-                                text = "Procedimiento: ${pregunta.procedimiento}",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
+                    if (estado.esUltimaRetroalimentacion && medidas.expandida) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(medidas.separacion)) {
+                            Column(modifier = Modifier.weight(1f)) { tarjetaPregunta() }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) { cierre() }
                         }
-                        if (estado.esUltimaRetroalimentacion && estado.mensajePokemon != null) {
-                            Text(
-                                text = estado.mensajePokemon,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
+                    } else {
+                        tarjetaPregunta()
+                        if (estado.esUltimaRetroalimentacion) {
+                            cierre()
                         }
                     }
                 }
-                item{
-                    Row {
-                        Spacer(modifier = Modifier.weight(2f))
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(24.dp),
-                            modifier = Modifier.weight(5f)
-                        ){
-                            if (estado.esUltimaRetroalimentacion){
-                                if (estado.pantallazoPregunta == null){
-                                    Text(text = "Adjunta un pantallazo de la pregunta que más te costó")
-                                    BotonActividad(
-                                        texto = "Adjuntar pantallazo",
-                                        onClick = onAdjuntarPantallazo,
-                                        colorFondo = Beige
-                                    )
-                                }
-                                AnimatedVisibility(visible = estado.pantallazoPregunta != null) {
-                                    Text(text = "¡Ya subiste la imagen!")
-                                }
-                                PantallazoPregunta(uri = estado.pantallazoPregunta)
-                                AnimatedVisibility(visible = estado.resumenGuardado) {
-                                    Text(text = "¡Ya guardaste el resumen!")
-                                }
-                                if (!estado.resumenGuardado){
-                                    BotonActividad(
-                                        texto = "Guardar resumen del intento",
-                                        onClick = onGuardarResumen,
-                                        colorFondo = Beige
-                                    )
-                                }
-                            }
-                            if (!estado.esUltimaRetroalimentacion){
-                                BotonActividad(texto = "Siguiente", onClick = onSiguiente, colorFondo = colorBoton(actividad.modulo))
-                            }else{
-                                BotonActividad(texto = "Volver a Actividades", onClick = onVolver, colorFondo = colorBoton(actividad.modulo))
-                            }
-                        }
-                        Spacer(modifier = Modifier.weight(2f))
-                    }
-                }
+                BotonEstudiante(
+                    texto = if (estado.esUltimaRetroalimentacion) "Volver a Actividades" else "Siguiente",
+                    onClick = if (estado.esUltimaRetroalimentacion) onVolver else viewModel::onSiguienteRetroalimentacion,
+                    modifier = Modifier.padding(horizontal = medidas.margen, vertical = 12.dp)
+                )
             }
         }
-    }
-}
-
-@Preview(name = "Compact", widthDp = 360, heightDp = 800)
-@Composable
-fun RetroalimentacionCompactaPreview() {
-    Mpaz_real_realTheme {
-        RetroalimentacionCompacta(
-            estado = ActividadUiState(
-                actividad = actividadesIniciales.first(),
-                preguntas = preguntasIniciales.filter { it.actividadCodigo == "LEC-001" },
-                mensajeRetroalimentacion = "¡Muy bien! El texto dice: «Tito es un perro café»."
-            ),
-            onSiguiente = {},
-            onVolver = {},
-            onAdjuntarPantallazo = {},
-            onGuardarResumen = {}
-        )
-    }
-}
-
-@Preview(name = "Medium", widthDp = 700, heightDp = 1000)
-@Composable
-fun RetroalimentacionMedianaPreview() {
-    Mpaz_real_realTheme {
-        RetroalimentacionMediana(
-            estado = ActividadUiState(
-                actividad = actividadesIniciales.first(),
-                preguntas = preguntasIniciales.filter { it.actividadCodigo == "LEC-001" },
-                mensajeRetroalimentacion = "¡Muy bien! El texto dice: «Tito es un perro café»."
-            ),
-            onSiguiente = {},
-            onVolver = {},
-            onAdjuntarPantallazo = {},
-            onGuardarResumen = {}
-        )
-    }
-}
-
-@Preview(name = "Expanded", widthDp = 1000, heightDp = 700)
-@Composable
-fun RetroalimentacionExpandidaPreview() {
-    val actividad = actividadesIniciales.first()
-    val preguntas = preguntasIniciales.filter { it.actividadCodigo == actividad.codigo }
-    Mpaz_real_realTheme {
-        RetroalimentacionExpandida(
-            estado = ActividadUiState(
-                actividad = actividad,
-                preguntas = preguntas,
-                respuestas = preguntas.map { null },
-                indiceRetroalimentacion = preguntas.size - 1,
-                mensajeRetroalimentacion = "¡Muy bien! Un patio es un espacio abierto dentro de una casa."
-            ),
-            onSiguiente = {},
-            onVolver = {},
-            onAdjuntarPantallazo = {},
-            onGuardarResumen = {}
-        )
     }
 }

@@ -2,341 +2,180 @@ package com.example.mpaz_real_real.ui.screen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
-import com.example.mpaz_real_real.data.local.entity.ResultadoEntity
-import com.example.mpaz_real_real.model.Actividad
 import com.example.mpaz_real_real.navigation.Screen
-import com.example.mpaz_real_real.data.local.actividadesIniciales
-import com.example.mpaz_real_real.ui.components.BotonActividad
-import com.example.mpaz_real_real.ui.components.ContenedorTexto
-import com.example.mpaz_real_real.ui.components.EncabezadoActividad
-import com.example.mpaz_real_real.ui.theme.Mpaz_real_realTheme
-import com.example.mpaz_real_real.ui.utils.colorBoton
+import com.example.mpaz_real_real.ui.components.BotonCatalogo
+import com.example.mpaz_real_real.ui.components.DialogoConfirmar
+import com.example.mpaz_real_real.ui.components.EncabezadoAsistente
+import com.example.mpaz_real_real.ui.components.TarjetaActividadEstudiante
+import com.example.mpaz_real_real.ui.components.TarjetaCodigoTemporal
+import com.example.mpaz_real_real.ui.components.TarjetaEstudiante
+import com.example.mpaz_real_real.ui.components.TarjetaVacia
+import com.example.mpaz_real_real.ui.components.estiloTextoEstudiante
 import com.example.mpaz_real_real.ui.utils.colorFondo
-import androidx.compose.ui.graphics.Color
-import com.example.mpaz_real_real.ui.utils.obtenerWindowSizeClass
+import com.example.mpaz_real_real.ui.utils.obtenerMedidasAsistente
 import com.example.mpaz_real_real.viewmodel.ActividadViewModel
+import com.example.mpaz_real_real.viewmodel.LoginViewModel
+import androidx.compose.runtime.LaunchedEffect
 
 @Composable
 fun MisActividadesScreen(
     navController: NavController,
-    viewModel: ActividadViewModel
+    viewModel: ActividadViewModel,
+    loginViewModel: LoginViewModel
 ) {
-    val actividades by viewModel.actividades.collectAsState()
-    val resultados by viewModel.resultados.collectAsState()
-    val windowSizeClass = obtenerWindowSizeClass()
-    val onEntrar: (String) -> Unit = { codigo ->
-        viewModel.cargarActividad(codigo)
+    val estado by viewModel.estado.collectAsState()
+    val sesion by loginViewModel.state.collectAsState()
+    val medidas = obtenerMedidasAsistente()
+    val entradaActual by navController.currentBackStackEntryAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.cargarEstudiante(sesion.usuarioSesion)
+    }
+
+    val onEntrar: (String) -> Unit = { codigoActividad ->
+        viewModel.cargarActividad(codigoActividad)
         navController.navigate(Screen.Instrucciones.route)
     }
-    // Pantalla en la que estamos ahora mismo según el NavController (cap. 39 del profe).
-    val entradaActual by navController.currentBackStackEntryAsState()
     val onSalir: () -> Unit = {
-        // Solo se vuelve si todavía estamos en Mis actividades. Si ya se volvió al login, un
-        // segundo toque muy rápido no hace nada (si no, sacaría también el login y la
-        // pantalla quedaría en blanco).
         if (entradaActual?.destination?.route == Screen.MisActividades.route) {
             navController.popBackStack()
         }
     }
-    when (windowSizeClass.widthSizeClass) {
-        WindowWidthSizeClass.Compact -> MisActividadesCompacta(
-            actividades = actividades,
-            resultados = resultados,
-            onEntrar = onEntrar,
-            onSalir = onSalir
-        )
-        WindowWidthSizeClass.Medium -> MisActividadesMediana(
-            actividades = actividades,
-            resultados = resultados,
-            onEntrar = onEntrar,
-            onSalir = onSalir
-        )
-        WindowWidthSizeClass.Expanded -> MisActividadesExpandida(
-            actividades = actividades,
-            resultados = resultados,
-            onEntrar = onEntrar,
-            onSalir = onSalir
-        )
-    }
-}
 
-@Composable
-fun MisActividadesCompacta(
-    actividades: List<Actividad>,
-    resultados: List<ResultadoEntity>,
-    onEntrar: (String) -> Unit,
-    onSalir: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Scaffold(
-        topBar = {
-            EncabezadoActividad(
-                modulo = "Estudiante",
-                curso = "2.º básico",
-                nombre = "Mis actividades",
-                mostrarSalir = true,
-                onSalir = onSalir
+    val saludo: @Composable () -> Unit = {
+        TarjetaEstudiante(fondo = Color.White) {
+            Text(
+                text = "¡Hola, ${estado.nombreEstudiante}!",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
             )
-        },
-        containerColor = Color.White,
-        modifier = modifier.fillMaxSize()
-    ) { innerPadding ->
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp)
-        ) {
-            item {
-                Text(text = "Estas son tus actividades.")
-            }
-            items(items = actividades, key = { actividad -> actividad.codigo }) { actividad ->
-                val usados = resultados.count { it.codigoActividad == actividad.codigo }
-                val permitidos = actividad.intentosPermitidos ?: 0
-                ContenedorTexto(colorFondo = colorFondo(actividad.modulo)) {
-                    Text(
-                        text = actividad.nombre,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(text = "${actividad.modulo} · ${actividad.curso}")
-                    Text(
-                        text = textoProgreso(usados, permitidos),
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    if (usados < permitidos) {
-                        BotonActividad(
-                            texto = if (usados == 0) "Comenzar" else "Continuar",
-                            onClick = { onEntrar(actividad.codigo) },
-                            colorFondo = colorBoton(actividad.modulo)
-                        )
-                    } else {
-                        Text(text = "Ya usaste todos los intentos.")
-                    }
-                }
-            }
+            Text(
+                text = when (estado.porHacer) {
+                    0 -> "No tienes actividades por hacer."
+                    1 -> "Tienes 1 actividad por hacer."
+                    else -> "Tienes ${estado.porHacer} actividades por hacer."
+                },
+                style = estiloTextoEstudiante()
+            )
         }
     }
-}
-
-@Composable
-fun MisActividadesMediana(
-    actividades: List<Actividad>,
-    resultados: List<ResultadoEntity>,
-    onEntrar: (String) -> Unit,
-    onSalir: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Scaffold(
-        topBar = {
-            EncabezadoActividad(
-                modulo = "Estudiante",
-                curso = "2.º básico",
-                nombre = "Mis actividades",
-                mostrarSalir = true,
-                onSalir = onSalir
-            )
-        },
-        containerColor = Color.White,
-        modifier = modifier.fillMaxSize()
-    ) { innerPadding ->
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp)
-        ) {
-            item {
-                Text(text = "Estas son tus actividades.")
-            }
-            items(items = actividades, key = { actividad -> actividad.codigo }) { actividad ->
-                val usados = resultados.count { it.codigoActividad == actividad.codigo }
-                val permitidos = actividad.intentosPermitidos ?: 0
-                ContenedorTexto(colorFondo = colorFondo(actividad.modulo)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.weight(2f)) {
-                            Text(
-                                text = actividad.nombre,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(text = "${actividad.modulo} · ${actividad.curso}")
-                            Text(
-                                text = textoProgreso(usados, permitidos),
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        if (usados < permitidos) {
-                            BotonActividad(
-                                texto = if (usados == 0) "Comenzar" else "Continuar",
-                                onClick = { onEntrar(actividad.codigo) },
-                                colorFondo = colorBoton(actividad.modulo),
-                                modifier = Modifier.weight(1f)
-                            )
-                        } else {
-                            Text(
-                                text = "Ya usaste todos los intentos.",
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-            }
-        }
+    val tarjetaCodigo: @Composable () -> Unit = {
+        TarjetaCodigoTemporal(
+            codigo = estado.codigoTemporal,
+            error = estado.errorCodigo,
+            onCodigoChange = viewModel::onCodigoChange,
+            onEntrar = { viewModel.onValidarCodigo(sesion.usuarioSesion) },
+            enFila = !medidas.expandida
+        )
     }
-}
-
-@Composable
-fun MisActividadesExpandida(
-    actividades: List<Actividad>,
-    resultados: List<ResultadoEntity>,
-    onEntrar: (String) -> Unit,
-    onSalir: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Scaffold(
-        topBar = {
-            EncabezadoActividad(
-                modulo = "Estudiante",
-                curso = "2.º básico",
-                nombre = "Mis actividades",
-                mostrarSalir = true,
-                onSalir = onSalir
+    val itemsActividades: LazyListScope.() -> Unit = {
+        item {
+            Text(
+                text = "Tus actividades",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
             )
-        },
-        containerColor = Color.White,
-        modifier = modifier.fillMaxSize()
-    ) { innerPadding ->
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(32.dp)
-        ) {
+        }
+        if (estado.misActividades.isEmpty()) {
             item {
-                Text(
-                    text = "Estas son tus actividades.",
-                    style = MaterialTheme.typography.titleMedium
+                TarjetaVacia(
+                    titulo = "No hay actividades por ahora",
+                    mensaje = "Cuando te asignen una, aparecerá aquí."
                 )
             }
-            items(items = actividades, key = { actividad -> actividad.codigo }) { actividad ->
-                val usados = resultados.count { it.codigoActividad == actividad.codigo }
-                val permitidos = actividad.intentosPermitidos ?: 0
-                ContenedorTexto(colorFondo = colorFondo(actividad.modulo)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
+        }
+        items(items = estado.misActividades, key = { asignada -> asignada.asignacion.codigoTemporal }) { asignada ->
+            TarjetaActividadEstudiante(
+                actividad = asignada.actividad,
+                intentosUsados = asignada.intentosUsados,
+                botonAncho = medidas.expandida,
+                onEntrar = { viewModel.onElegirAsignacion(asignada.asignacion.codigoTemporal, sesion.usuarioSesion) }
+            )
+        }
+    }
+
+    Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            EncabezadoAsistente(
+                titulo = "Mis actividades",
+                etiqueta = "ESTUDIANTE",
+                derecha = { BotonCatalogo("Salir sesión", onSalir) }
+            )
+            if (medidas.expandida) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = medidas.margen, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(medidas.separacion)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column(modifier = Modifier.weight(2f)) {
-                            Text(
-                                text = actividad.nombre,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "${actividad.modulo} · ${actividad.curso}",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                text = textoProgreso(usados, permitidos),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        if (usados < permitidos) {
-                            BotonActividad(
-                                texto = if (usados == 0) "Comenzar" else "Continuar",
-                                onClick = { onEntrar(actividad.codigo) },
-                                colorFondo = colorBoton(actividad.modulo),
-                                modifier = Modifier.weight(1f)
-                            )
-                        } else {
-                            Text(
-                                text = "Ya usaste todos los intentos.",
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
+                        saludo()
+                        tarjetaCodigo()
                     }
+                    LazyColumn(
+                        modifier = Modifier.weight(1.4f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        content = itemsActividades
+                    )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = medidas.margen),
+                    contentPadding = PaddingValues(vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    item { saludo() }
+                    item { tarjetaCodigo() }
+                    itemsActividades()
                 }
             }
         }
     }
-}
 
-private fun textoProgreso(usados: Int, permitidos: Int): String {
-    val progreso = when {
-        usados == 0 -> "Pendiente"
-        usados < permitidos -> "En desarrollo"
-        else -> "Finalizada"
-    }
-    return "$progreso · Intentos: $usados de $permitidos"
-}
-
-@Preview(name = "Compact", widthDp = 360, heightDp = 800)
-@Composable
-fun MisActividadesCompactaPreview() {
-    Mpaz_real_realTheme {
-        MisActividadesCompacta(
-            actividades = actividadesIniciales,
-            resultados = emptyList(),
-            onEntrar = {},
-            onSalir = {}
-        )
-    }
-}
-
-@Preview(name = "Medium", widthDp = 700, heightDp = 1000)
-@Composable
-fun MisActividadesMedianaPreview() {
-    Mpaz_real_realTheme {
-        MisActividadesMediana(
-            actividades = actividadesIniciales,
-            resultados = emptyList(),
-            onEntrar = {},
-            onSalir = {}
-        )
-    }
-}
-
-@Preview(name = "Expanded", widthDp = 1000, heightDp = 700)
-@Composable
-fun MisActividadesExpandidaPreview() {
-    Mpaz_real_realTheme {
-        MisActividadesExpandida(
-            actividades = actividadesIniciales,
-            resultados = emptyList(),
-            onEntrar = {},
-            onSalir = {}
+    val actividadElegida = estado.actividadConfirmada
+    if (actividadElegida != null) {
+        DialogoConfirmar(
+            titulo = "¿Entrar a la actividad?",
+            mensaje = "Entrarás a «${actividadElegida.nombre}».",
+            textoConfirmar = "Entrar",
+            textoCancelar = "Cancelar",
+            onConfirmar = { onEntrar(estado.codigoTemporal)},
+            onCancelar = viewModel::onCancelarCodigo,
+            etiqueta = "Código temporal",
+            fondo = colorFondo(actividadElegida.modulo)
         )
     }
 }

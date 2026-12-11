@@ -3,6 +3,7 @@ import android.net.Uri
 
 data class ActividadUiState(
     val actividad: Actividad? = null,
+    val asignacion: Asignacion? = null,
     val preguntas: List<Pregunta> = emptyList(),
     val indicePregunta: Int = 0,
     val respuestas: List<Int?> = emptyList(),
@@ -13,7 +14,14 @@ data class ActividadUiState(
     val mensajeRetroalimentacion: String = "",
     val pantallazoPregunta: Uri? = null,
     val resumenGuardado: Boolean = false,
-    val mensajePokemon: String? = null
+    val mensajePokemon: String? = null,
+    val imagenPokemon: String? = null,
+    val usuarioEstudiante: String = "",
+    val nombreEstudiante: String = "",
+    val misActividades: List<ActividadAsignada> = emptyList(),
+    val codigoTemporal: String = "",
+    val errorCodigo: String? = null,
+    val actividadConfirmada: Actividad? = null
 ) {
     val esUltimaPregunta: Boolean
         get() = indicePregunta == respuestas.size - 1
@@ -25,7 +33,13 @@ data class ActividadUiState(
 
     val respondidas: Int
         get() = respuestas.count { it != null }
+
+    val porHacer: Int
+        get() = misActividades.count { it.intentosUsados < (it.actividad.intentosPermitidos ?: 0) }
 }
 
-
-
+data class ActividadAsignada(
+    val asignacion: Asignacion,
+    val actividad: Actividad,
+    val intentosUsados: Int
+)

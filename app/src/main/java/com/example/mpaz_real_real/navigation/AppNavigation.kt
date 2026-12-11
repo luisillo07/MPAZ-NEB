@@ -44,7 +44,11 @@ fun AppNavigation() {
             LoginScreen(navController = navController, viewModel = loginViewModel)
         }
         composable(Screen.MisActividades.route) {
-            MisActividadesScreen(navController = navController, viewModel = actividadViewModel)
+            MisActividadesScreen(
+                navController = navController,
+                viewModel = actividadViewModel,
+                loginViewModel = loginViewModel
+            )
         }
         composable(Screen.Instrucciones.route) {
             InstruccionesScreen(navController = navController, viewModel = actividadViewModel)

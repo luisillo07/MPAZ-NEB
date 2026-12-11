@@ -24,6 +24,12 @@ interface AsignacionDao {
     @Query("SELECT * FROM asignaciones WHERE codigoTemporal = :codigo")
     suspend fun buscarAsignacion(codigo: String): Asignacion?
 
+    @Query("SELECT * FROM estudiantes WHERE usuario = :usuario")
+    suspend fun buscarEstudianteDeUsuario(usuario: String): Estudiante?
+
+    @Query("SELECT * FROM asignaciones WHERE estudianteCodigo = :codigo ORDER BY rowid")
+    suspend fun buscarAsignacionesDeEstudiante(codigo: String): List<Asignacion>
+
     @Query("SELECT COUNT(*) FROM estudiantes")
     suspend fun contarEstudiantes(): Int
 
@@ -35,6 +41,9 @@ interface AsignacionDao {
 
     @Insert
     suspend fun insertarRespuesta(respuesta: RespuestaEntregada)
+
+    @Query("DELETE FROM respuestas WHERE codigoTemporal = :codigo")
+    suspend fun borrarRespuestasDe(codigo: String)
 
     @Update
     suspend fun actualizarAsignacion(asignacion: Asignacion)

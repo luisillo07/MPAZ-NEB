@@ -11,8 +11,8 @@ interface ResultadoDao {
 
     @Insert
     suspend fun insertar(resultado: ResultadoEntity)
-    @Query("SELECT COUNT(*) FROM resultados WHERE codigoActividad = :codigo")
-    suspend fun contarIntentos(codigo: String): Int
+    @Query("SELECT COUNT(*) FROM resultados WHERE codigoTemporal = :codigoTemporal")
+    suspend fun contarIntentos(codigoTemporal: String): Int
     @Query("SELECT * FROM resultados")
     fun obtenerResultados(): Flow<List<ResultadoEntity>>
 }
