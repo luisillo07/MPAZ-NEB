@@ -48,16 +48,17 @@ open class ActividadViewModel(
     private val _estado = MutableStateFlow(ActividadUiState())
     val estado: StateFlow<ActividadUiState> = _estado.asStateFlow()
     fun cargarEstudiante(usuario: String) {
-        if (_estado.value.usuarioEstudiante == usuario) return
-        _estado.update {
-            it.copy(
-                usuarioEstudiante = usuario,
-                nombreEstudiante = "",
-                misActividades = emptyList(),
-                codigoTemporal = "",
-                errorCodigo = null,
-                actividadConfirmada = null
-            )
+        if (_estado.value.usuarioEstudiante != usuario) {
+            _estado.update {
+                it.copy(
+                    usuarioEstudiante = usuario,
+                    nombreEstudiante = "",
+                    misActividades = emptyList(),
+                    codigoTemporal = "",
+                    errorCodigo = null,
+                    actividadConfirmada = null
+                )
+            }
         }
         viewModelScope.launch {
             val estudiante = asignacionDao.buscarEstudianteDeUsuario(usuario)
