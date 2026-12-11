@@ -90,7 +90,8 @@ fun RevisarActividadScreen(
             ) {
                 EncabezadoAsistente(
                     titulo = actividad.nombre,
-                    etiqueta = "ADMINISTRACIÓN PEDAGÓGICA"
+                    etiqueta = "ADMINISTRACIÓN PEDAGÓGICA",
+                    derecha = { BotonCatalogo("Volver", { navController.popBackStack() }) }
                 )
 
                 Column(
@@ -152,7 +153,7 @@ fun RevisarActividadScreen(
         }
         val mensajeAlerta = estado.mensajeAlerta
         if (mensajeAlerta != null && !estado.enviando) {
-            DialogoAlerta("Alerta", mensajeAlerta, viewModel::onCerrarAlerta)
+            DialogoAlerta("No llegó al servidor", mensajeAlerta, viewModel::onCerrarAlerta)
         }
         if (estado.enviando) {
             DialogoEnviando("Enviando al servidor…")

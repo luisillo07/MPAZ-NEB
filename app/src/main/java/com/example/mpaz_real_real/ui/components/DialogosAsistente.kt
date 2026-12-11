@@ -167,8 +167,7 @@ fun DialogoDesactivar(
         textoConfirmar = "Desactivar",
         textoCancelar = "Cancelar",
         onConfirmar = onConfirmar,
-        onCancelar = onCancelar,
-        etiqueta = "Desactivar"
+        onCancelar = onCancelar
     )
 }
 

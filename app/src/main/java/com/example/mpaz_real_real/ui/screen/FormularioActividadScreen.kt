@@ -48,6 +48,12 @@ import com.example.mpaz_real_real.ui.utils.siguienteIdentificador
 import com.example.mpaz_real_real.ui.utils.obtenerMedidasAsistente
 import com.example.mpaz_real_real.viewmodel.CatalogoViewModel
 import com.example.mpaz_real_real.viewmodel.LoginViewModel
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import com.example.mpaz_real_real.ui.theme.VerdeEstado
 
 @Composable
 fun FormularioActividadScreen(
@@ -322,18 +328,28 @@ fun FormularioActividadScreen(
                     )
                 }
                 val totalFaltan = faltantes.size + (if (estadoSinElegir(formulario)) 1 else 0)
-                Text(
-                    text = if (totalFaltan == 0) {
-                        "✔ Datos completos"
-                    } else if (totalFaltan == 1) {
-                        "⚠ Falta 1 dato"
-                    } else {
-                        "⚠ Faltan $totalFaltan datos"
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
-                )
+                ) {
+                    Icon(
+                        imageVector = if (totalFaltan == 0) Icons.Default.CheckCircle else Icons.Default.Warning,
+                        contentDescription = null,
+                        tint = if (totalFaltan == 0) VerdeEstado else RojoAviso
+                    )
+                    Text(
+                        text = if (totalFaltan == 0) {
+                            "Datos completos"
+                        } else if (totalFaltan == 1) {
+                            "Falta 1 dato"
+                        } else {
+                            "Faltan $totalFaltan datos"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)

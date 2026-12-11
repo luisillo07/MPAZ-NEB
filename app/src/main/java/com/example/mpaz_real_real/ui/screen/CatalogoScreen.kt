@@ -156,7 +156,7 @@ fun CatalogoScreen(
                 titulo = "Catálogo",
                 etiqueta = "ADMINISTRACIÓN PEDAGÓGICA",
                 derecha = {
-                    BotonCatalogo("Salir sesión", { confirmarSalida = true })
+                    BotonCatalogo("Cerrar sesión", { confirmarSalida = true })
                 }
             )
 
@@ -412,17 +412,17 @@ fun CatalogoScreen(
             textoCancelar = "Cancelar",
             onConfirmar = viewModel::onConfirmarEliminar,
             onCancelar = viewModel::onCancelarEliminar,
-            etiqueta = "Eliminar",
+            etiqueta = "Atención",
             colorEtiqueta = RojoAviso,
             fondo = RosaFondo
         )
     }
 
     if (mensajeExito != null && !estado.enviando) {
-        DialogoListo("Listo", mensajeExito, viewModel::onCerrarMensajeExito)
+        DialogoListo("Todo salió bien", mensajeExito, viewModel::onCerrarMensajeExito)
     }
     if (mensajeAlerta != null && !estado.enviando) {
-        DialogoAlerta("Alerta", mensajeAlerta, viewModel::onCerrarAlerta)
+        DialogoAlerta("No llegó al servidor", mensajeAlerta, viewModel::onCerrarAlerta)
     }
     if (estado.enviando) {
         DialogoEnviando("Enviando al servidor…")
