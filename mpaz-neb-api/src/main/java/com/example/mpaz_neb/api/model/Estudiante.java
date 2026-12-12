@@ -32,4 +32,7 @@ public class Estudiante {
 
     @Column(nullable = false, length = 50)
     private String usuario;
+
+    @Column(length = 20)
+    private String curso;
 }

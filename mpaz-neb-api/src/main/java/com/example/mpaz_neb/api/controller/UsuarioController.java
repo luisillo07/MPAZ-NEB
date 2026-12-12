@@ -14,11 +14,12 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.example.mpaz_neb.api.dto.PerfilRequest;
 
 @RestController
 @RequestMapping("/api/usuario")
 @RequiredArgsConstructor
-@Tag(name = "Usuarios", description = "Ingreso de las cuentas ficticias de los cuatro perfiles")
+@Tag(name = "Usuarios", description = "Ingreso y perfil de las cuentas de los cuatro perfiles")
 public class UsuarioController {
     private final UsuarioService usuarioService;
 
@@ -45,6 +46,14 @@ public class UsuarioController {
                     )
             ),
             @ApiResponse(
+                    responseCode = "409",
+                    description = "La cuenta espera la aprobación del administrador",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ApiErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
                     responseCode = "500",
                     description = "Error interno del servidor",
                     content = @Content(
@@ -57,5 +66,50 @@ public class UsuarioController {
     public ResponseEntity<UsuarioResponse> ingresar(@Valid @RequestBody LoginRequest loginRequest) {
         UsuarioResponse usuario = usuarioService.ingresar(loginRequest);
         return ResponseEntity.ok(usuario);
+    }
+
+    @Operation(summary = "Cambiar el alias y, si se pide, la contraseña")
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Perfil actualizado"
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Datos no válidos",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ApiErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Usuario no encontrado",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ApiErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "La contraseña actual no es correcta",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ApiErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Error interno del servidor",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ApiErrorResponse.class)
+                    )
+            )
+    })
+    @PutMapping("/{usuario}/perfil")
+    public ResponseEntity<UsuarioResponse> actualizarPerfil(@PathVariable String usuario, @Valid @RequestBody PerfilRequest perfilRequest) {
+        UsuarioResponse respuesta = usuarioService.actualizarPerfil(usuario, perfilRequest);
+        return ResponseEntity.ok(respuesta);
     }
 }

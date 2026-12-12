@@ -17,4 +17,7 @@ public class UsuarioResponse {
 
     @Schema(description = "docente, asistente, estudiante o administrador", example = "estudiante")
     private String tipoUsuario;
+
+    @Schema(description = "Nombre que se muestra en la app", example = "Profe Ana")
+    private String alias;
 }
