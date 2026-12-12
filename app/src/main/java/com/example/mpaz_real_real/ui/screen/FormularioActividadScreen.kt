@@ -40,11 +40,6 @@ import com.example.mpaz_real_real.ui.components.TarjetaPreguntaDocente
 import com.example.mpaz_real_real.ui.components.TarjetaSeccion
 import com.example.mpaz_real_real.ui.theme.RojoAviso
 import com.example.mpaz_real_real.ui.theme.RosaFondo
-import com.example.mpaz_real_real.ui.utils.datosFaltantesDelFormulario
-import com.example.mpaz_real_real.ui.utils.estadoFinalDelFormulario
-import com.example.mpaz_real_real.ui.utils.estadoSinElegir
-import com.example.mpaz_real_real.ui.utils.firmaDelFormulario
-import com.example.mpaz_real_real.ui.utils.siguienteIdentificador
 import com.example.mpaz_real_real.ui.utils.obtenerMedidasAsistente
 import com.example.mpaz_real_real.viewmodel.CatalogoViewModel
 import com.example.mpaz_real_real.viewmodel.LoginViewModel
@@ -65,21 +60,17 @@ fun FormularioActividadScreen(
     val estadoLogin by loginViewModel.state.collectAsState()
     val mensajeError = estado.mensajeError
     val formulario = estado.formulario
-    val errorPregunta = formulario.errores.nuevaPregunta
+    val errores = formulario.errores
 
     val medidas = obtenerMedidasAsistente()
-
-    val faltantes = datosFaltantesDelFormulario(formulario)
 
     val scrollState = rememberScrollState()
     var intentosFallidos by remember { mutableStateOf(0) }
     var preguntaPorQuitar by rememberSaveable { mutableStateOf(-1) }
 
     var confirmarDescartar by rememberSaveable { mutableStateOf(false) }
-    val firmaInicial = rememberSaveable { firmaDelFormulario(formulario) }
-    val hayCambios = firmaDelFormulario(formulario) != firmaInicial
     val salir = {
-        if (hayCambios) {
+        if (estado.hayCambios) {
             confirmarDescartar = true
         } else {
             navController.popBackStack()
@@ -87,31 +78,6 @@ fun FormularioActividadScreen(
     }
 
     BackHandler { salir() }
-
-    val codigosExistentes = estado.actividades.map { it.codigo }
-    LaunchedEffect(formulario.esNuevo, formulario.modulo, codigosExistentes.size) {
-        if (formulario.esNuevo) {
-            val nuevo = siguienteIdentificador(formulario.modulo, codigosExistentes)
-            if (nuevo != viewModel.state.value.formulario.codigo) {
-                viewModel.onFormCodigoChange(nuevo)
-            }
-        }
-    }
-
-    val sinModulo = formulario.esNuevo && formulario.modulo.isBlank()
-    val errorModulo = if (sinModulo && formulario.errores.codigo != null) {
-        "Elige un módulo."
-    } else {
-        formulario.errores.modulo
-    }
-    val errorIdentificador = if (sinModulo) null else formulario.errores.codigo
-
-    val errores = formulario.errores
-    val camposConError = mutableListOf<String>()
-    if (errores.codigo != null) camposConError.add(if (sinModulo) "el módulo" else "el identificador")
-    if (errores.modulo != null) camposConError.add("el módulo")
-    if (errores.cantidadPreguntas != null) camposConError.add("la cantidad de preguntas")
-    if (errores.intentosPermitidos != null) camposConError.add("los intentos permitidos")
 
     LaunchedEffect(intentosFallidos) {
         if (intentosFallidos > 0) {
@@ -148,10 +114,10 @@ fun FormularioActividadScreen(
                             if (formulario.esNuevo) {
                                 TarjetaFiltro(
                                     "Módulo", formulario.modulo,
-                                    estado.opcionesModulo.filter { it != "Todos" },
+                                    estado.opcionesModuloFormulario,
                                     viewModel::onFormModuloChange, modificador,
                                     valorNeutro = "", textoVacio = "Seleccionar",
-                                    error = errorModulo
+                                    error = errores.modulo
                                 )
                             } else {
                                 CampoFormulario(
@@ -159,7 +125,7 @@ fun FormularioActividadScreen(
                                     valor = formulario.modulo,
                                     onValorChange = {},
                                     modifier = modificador,
-                                    error = formulario.errores.modulo,
+                                    error = errores.modulo,
                                     soloLectura = true
                                 )
                             }
@@ -170,7 +136,7 @@ fun FormularioActividadScreen(
                                 valor = formulario.codigo.ifBlank { "Elige un módulo" },
                                 onValorChange = {},
                                 modifier = modificador,
-                                error = errorIdentificador,
+                                error = errores.codigo,
                                 soloLectura = true
                             )
                         }
@@ -188,7 +154,7 @@ fun FormularioActividadScreen(
                         segundo = { modificador ->
                             TarjetaFiltro(
                                 "Curso", formulario.curso,
-                                estado.opcionesCurso.filter { it != "Todos" },
+                                estado.opcionesCursoFormulario,
                                 viewModel::onFormCursoChange, modificador,
                                 valorNeutro = "", textoVacio = "Seleccionar"
                             )
@@ -199,7 +165,7 @@ fun FormularioActividadScreen(
                         primero = { modificador ->
                             TarjetaFiltro(
                                 "Contenido", formulario.contenido,
-                                estado.opcionesContenido.filter { it != "Todos" },
+                                estado.opcionesContenidoFormulario,
                                 viewModel::onFormContenidoChange, modificador,
                                 valorNeutro = "", textoVacio = "Seleccionar"
                             )
@@ -207,7 +173,7 @@ fun FormularioActividadScreen(
                         segundo = { modificador ->
                             TarjetaFiltro(
                                 "Dificultad", formulario.dificultad,
-                                estado.opcionesDificultad.filter { it != "Todos" },
+                                estado.opcionesDificultadFormulario,
                                 viewModel::onFormDificultadChange, modificador,
                                 valorNeutro = "", textoVacio = "Seleccionar"
                             )
@@ -239,7 +205,7 @@ fun FormularioActividadScreen(
                                 valor = formulario.cantidadPreguntas,
                                 onValorChange = viewModel::onFormCantidadPreguntasChange,
                                 modifier = modificador,
-                                error = formulario.errores.cantidadPreguntas,
+                                error = errores.cantidadPreguntas,
                                 numerico = true
                             )
                         },
@@ -249,7 +215,7 @@ fun FormularioActividadScreen(
                                 valor = formulario.intentosPermitidos,
                                 onValorChange = viewModel::onFormIntentosPermitidosChange,
                                 modifier = modificador,
-                                error = formulario.errores.intentosPermitidos,
+                                error = errores.intentosPermitidos,
                                 numerico = true
                             )
                         }
@@ -283,6 +249,7 @@ fun FormularioActividadScreen(
                         etiqueta = "Pregunta",
                         valor = formulario.nuevaPregunta,
                         onValorChange = viewModel::onNuevaPreguntaChange,
+                        error = errores.nuevaPregunta,
                         lineasMinimas = 2
                     )
                     Row(
@@ -292,25 +259,31 @@ fun FormularioActividadScreen(
                         Text("Alternativas", style = MaterialTheme.typography.bodyMedium)
                         Text("Correcta", style = MaterialTheme.typography.bodyMedium)
                     }
-                    FilaAlternativa("A", formulario.nuevaAlternativaA, viewModel::onNuevaAlternativaAChange, formulario.nuevaCorrecta == 0) {
+                    FilaAlternativa("A", formulario.nuevaAlternativaA, viewModel::onNuevaAlternativaAChange, formulario.nuevaCorrecta == 0, errores.nuevaAlternativaA) {
                         viewModel.onNuevaCorrectaChange(0)
                     }
-                    FilaAlternativa("B", formulario.nuevaAlternativaB, viewModel::onNuevaAlternativaBChange, formulario.nuevaCorrecta == 1) {
+                    FilaAlternativa("B", formulario.nuevaAlternativaB, viewModel::onNuevaAlternativaBChange, formulario.nuevaCorrecta == 1, errores.nuevaAlternativaB) {
                         viewModel.onNuevaCorrectaChange(1)
                     }
-                    FilaAlternativa("C", formulario.nuevaAlternativaC, viewModel::onNuevaAlternativaCChange, formulario.nuevaCorrecta == 2) {
+                    FilaAlternativa("C", formulario.nuevaAlternativaC, viewModel::onNuevaAlternativaCChange, formulario.nuevaCorrecta == 2, errores.nuevaAlternativaC) {
                         viewModel.onNuevaCorrectaChange(2)
                     }
-                    if (errorPregunta != null) {
-                        MensajeError(errorPregunta)
+                    val errorCorrecta = errores.nuevaCorrecta
+                    if (errorCorrecta != null) {
+                        MensajeError(errorCorrecta)
+                    }
+                    val errorAgregar = errores.agregarPregunta
+                    if (errorAgregar != null) {
+                        MensajeError(errorAgregar)
                     }
                     BotonCatalogo("+ Agregar pregunta", viewModel::onAgregarPregunta, Modifier.fillMaxWidth())
                 }
 
                 TarjetaAvisoBorrador(
-                    faltantes = faltantes,
-                    estadoFinal = estadoFinalDelFormulario(formulario),
-                    estadoSinElegir = estadoSinElegir(formulario)
+                    faltantes = formulario.faltantes,
+                    estadoFinal = formulario.estadoFinal,
+                    esBorrador = formulario.esBorrador,
+                    estadoSinElegir = formulario.estadoSinElegir
                 )
             }
 
@@ -321,13 +294,13 @@ fun FormularioActividadScreen(
                     .animateContentSize(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (camposConError.isNotEmpty()) {
+                if (errores.camposConError.isNotEmpty()) {
                     MensajeError(
                         "No se pudo guardar. Revisa los campos marcados en rojo: " +
-                                camposConError.joinToString(", ") + "."
+                                errores.camposConError.joinToString(", ") + "."
                     )
                 }
-                val totalFaltan = faltantes.size + (if (estadoSinElegir(formulario)) 1 else 0)
+                val totalFaltan = formulario.totalFaltan
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

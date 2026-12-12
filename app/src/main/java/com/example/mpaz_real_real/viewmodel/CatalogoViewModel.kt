@@ -148,9 +148,19 @@ open class CatalogoViewModel(
                 moduloAplicado = "Todos",
                 cursoAplicado = "Todos",
                 contenidoAplicado = "Todos",
-                dificultadAplicado = "Todos"
+                dificultadAplicado = "Todos",
+                filtroEstado = "",
+                busqueda = ""
             )
         }
+    }
+
+    fun onFiltroCatalogoClick(estado: String) {
+        _state.update { it.copy(filtroEstado = if (it.filtroEstado == estado) "" else estado) }
+    }
+
+    fun onBusquedaChange(valor: String) {
+        _state.update { it.copy(busqueda = valor) }
     }
 
     fun onRevisarClick(actividad: Actividad) {
@@ -164,7 +174,7 @@ open class CatalogoViewModel(
             "disponible" -> actualizarEnBd(actividad.copy(estado = "desactivada"))
             "desactivada" -> actualizarEnBd(actividad.copy(estado = "disponible"))
             else -> {
-                val faltantes = datosFaltantes(actividad)
+                val faltantes = formularioDe(actividad).faltantes
                 if (faltantes.isNotEmpty()) {
                     _state.update { it.copy(mensajeError = armarMensaje(faltantes)) }
                 } else {
@@ -172,6 +182,24 @@ open class CatalogoViewModel(
                 }
             }
         }
+    }
+
+    fun onEstadoClick(actividad: Actividad) {
+        if (actividad.estado == "disponible") {
+            _state.update { it.copy(codigoPorDesactivar = actividad.codigo) }
+        } else {
+            onCambiarEstado(actividad.codigo)
+        }
+    }
+
+    fun onCancelarDesactivar() {
+        _state.update { it.copy(codigoPorDesactivar = null) }
+    }
+
+    fun onConfirmarDesactivar() {
+        val codigo = _state.value.codigoPorDesactivar ?: return
+        _state.update { it.copy(codigoPorDesactivar = null) }
+        onCambiarEstado(codigo)
     }
 
     fun onEliminarClick(actividad: Actividad) {
@@ -201,6 +229,7 @@ open class CatalogoViewModel(
                 _state.update { it.copy(mensajeExito = "Actividad eliminada.") }
             } catch (e: Exception) {
                 println("Error al eliminar $codigo: ${e.localizedMessage}")
+                _state.update { it.copy(mensajeError = "No se pudo eliminar la actividad. Inténtalo de nuevo.") }
             }
             enviarAlServidor(listOf(codigo))
         }
@@ -219,33 +248,13 @@ open class CatalogoViewModel(
     }
 
     fun onAgregarClick() {
-        _state.update { it.copy(formulario = FormularioActividadUiState(esNuevo = true)) }
+        val nuevo = FormularioActividadUiState(esNuevo = true)
+        _state.update { it.copy(formulario = nuevo, formularioInicial = nuevo) }
     }
 
     fun onEditarClick(actividad: Actividad) {
-        _state.update {
-            it.copy(
-                formulario = FormularioActividadUiState(
-                    esNuevo = false,
-                    codigo = actividad.codigo,
-                    nombre = actividad.nombre,
-                    modulo = actividad.modulo,
-                    curso = actividad.curso,
-                    contenido = actividad.contenido,
-                    objetivo = actividad.objetivo,
-                    dificultad = actividad.dificultad,
-                    instrucciones = actividad.instrucciones,
-                    cantidadPreguntas = actividad.cantidadPreguntas?.toString() ?: "",
-                    intentosPermitidos = actividad.intentosPermitidos?.toString() ?: "",
-                    estado = nombreEstadoFormulario(actividad.estado),
-                    tituloTexto = actividad.tituloTexto,
-                    tipoTexto = actividad.tipoTexto,
-                    contenidoTexto = actividad.contenidoTexto,
-                    nivelVocabulario = actividad.nivelVocabulario,
-                    preguntas = it.preguntas.filter { pregunta -> pregunta.actividadCodigo == actividad.codigo }
-                )
-            )
-        }
+        val formulario = formularioDe(actividad)
+        _state.update { it.copy(formulario = formulario, formularioInicial = formulario) }
     }
 
     fun onFormCodigoChange(valor: String) {
@@ -254,7 +263,13 @@ open class CatalogoViewModel(
 
     fun onFormNombreChange(valor: String) { actualizarFormulario { it.copy(nombre = valor) } }
     fun onFormModuloChange(valor: String) {
-        actualizarFormulario { it.copy(modulo = valor, errores = it.errores.copy(modulo = null)) }
+        actualizarFormulario {
+            it.copy(
+                modulo = valor,
+                codigo = if (it.esNuevo) siguienteIdentificador(valor) else it.codigo,
+                errores = it.errores.copy(modulo = null, codigo = null)
+            )
+        }
     }
     fun onFormCursoChange(valor: String) { actualizarFormulario { it.copy(curso = valor) } }
     fun onFormContenidoChange(valor: String) { actualizarFormulario { it.copy(contenido = valor) } }
@@ -263,7 +278,7 @@ open class CatalogoViewModel(
     fun onFormInstruccionesChange(valor: String) { actualizarFormulario { it.copy(instrucciones = valor) } }
 
     fun onFormCantidadPreguntasChange(valor: String) {
-        actualizarFormulario { it.copy(cantidadPreguntas = valor, errores = it.errores.copy(cantidadPreguntas = null)) }
+        actualizarFormulario { it.copy(cantidadPreguntas = valor, errores = it.errores.copy(cantidadPreguntas = null, agregarPregunta = null)) }
     }
 
     fun onFormIntentosPermitidosChange(valor: String) {
@@ -277,40 +292,50 @@ open class CatalogoViewModel(
     }
 
     fun onNuevaAlternativaAChange(valor: String) {
-        actualizarFormulario { it.copy(nuevaAlternativaA = valor, errores = it.errores.copy(nuevaPregunta = null)) }
+        actualizarFormulario { it.copy(nuevaAlternativaA = valor, errores = it.errores.copy(nuevaAlternativaA = null)) }
     }
 
     fun onNuevaAlternativaBChange(valor: String) {
-        actualizarFormulario { it.copy(nuevaAlternativaB = valor, errores = it.errores.copy(nuevaPregunta = null)) }
+        actualizarFormulario { it.copy(nuevaAlternativaB = valor, errores = it.errores.copy(nuevaAlternativaB = null)) }
     }
 
     fun onNuevaAlternativaCChange(valor: String) {
-        actualizarFormulario { it.copy(nuevaAlternativaC = valor, errores = it.errores.copy(nuevaPregunta = null)) }
+        actualizarFormulario { it.copy(nuevaAlternativaC = valor, errores = it.errores.copy(nuevaAlternativaC = null)) }
     }
 
     fun onNuevaCorrectaChange(indice: Int) {
-        actualizarFormulario { it.copy(nuevaCorrecta = indice, errores = it.errores.copy(nuevaPregunta = null)) }
+        actualizarFormulario { it.copy(nuevaCorrecta = indice, errores = it.errores.copy(nuevaCorrecta = null)) }
     }
 
     fun onAgregarPregunta() {
         val formulario = _state.value.formulario
         val cantidad = formulario.cantidadPreguntas.toIntOrNull()
 
-        if (formulario.nuevaPregunta.isBlank() ||
-            formulario.nuevaAlternativaA.isBlank() ||
-            formulario.nuevaAlternativaB.isBlank() ||
-            formulario.nuevaAlternativaC.isBlank() ||
-            formulario.nuevaCorrecta !in 0..2
-        ) {
+        val errorPregunta = if (formulario.nuevaPregunta.isBlank()) "Escribe la pregunta." else null
+        val errorA = if (formulario.nuevaAlternativaA.isBlank()) "Escribe la alternativa A." else null
+        val errorB = if (formulario.nuevaAlternativaB.isBlank()) "Escribe la alternativa B." else null
+        val errorC = if (formulario.nuevaAlternativaC.isBlank()) "Escribe la alternativa C." else null
+        val errorCorrecta = if (formulario.nuevaCorrecta !in 0..2) "Marca cuál es la alternativa correcta." else null
+
+        if (errorPregunta != null || errorA != null || errorB != null || errorC != null || errorCorrecta != null) {
             actualizarFormulario {
-                it.copy(errores = it.errores.copy(nuevaPregunta = "Completa la pregunta, las tres alternativas y marca la correcta."))
+                it.copy(
+                    errores = it.errores.copy(
+                        nuevaPregunta = errorPregunta,
+                        nuevaAlternativaA = errorA,
+                        nuevaAlternativaB = errorB,
+                        nuevaAlternativaC = errorC,
+                        nuevaCorrecta = errorCorrecta,
+                        agregarPregunta = null
+                    )
+                )
             }
             return
         }
 
         if (cantidad != null && cantidad > 0 && formulario.preguntas.size >= cantidad) {
             actualizarFormulario {
-                it.copy(errores = it.errores.copy(cantidadPreguntas = "Ya agregaste las $cantidad preguntas indicadas. Aumenta la cantidad para agregar más."))
+                it.copy(errores = it.errores.copy(agregarPregunta = "Ya agregaste las $cantidad preguntas indicadas. Aumenta la cantidad para agregar más."))
             }
             return
         }
@@ -335,7 +360,7 @@ open class CatalogoViewModel(
                 nuevaAlternativaB = "",
                 nuevaAlternativaC = "",
                 nuevaCorrecta = -1,
-                errores = it.errores.copy(nuevaPregunta = null, cantidadPreguntas = null)
+                errores = it.errores.copy(cantidadPreguntas = null, agregarPregunta = null)
             )
         }
     }
@@ -348,7 +373,7 @@ open class CatalogoViewModel(
                 lista.add(formulario.preguntas[i])
             }
         }
-        actualizarFormulario { it.copy(preguntas = lista, errores = it.errores.copy(cantidadPreguntas = null)) }
+        actualizarFormulario { it.copy(preguntas = lista, errores = it.errores.copy(cantidadPreguntas = null, agregarPregunta = null)) }
     }
 
     fun onGuardarFormulario(usuarioDocente: String): Boolean {
@@ -358,11 +383,12 @@ open class CatalogoViewModel(
             _state.update { it.copy(mensajeError = "Vuelve a iniciar sesión.")}
             return false
         }
-        val formulario = _state.value.formulario
+        val actual = _state.value.formulario
+        val formulario = if (actual.esNuevo) actual.copy(codigo = siguienteIdentificador(actual.modulo)) else actual
         val errores = validarFormulario(formulario)
 
-        if (errores.codigo != null || errores.modulo != null || errores.cantidadPreguntas != null || errores.intentosPermitidos != null) {
-            _state.update { it.copy(formulario = it.formulario.copy(errores = errores)) }
+        if (errores.camposConError.isNotEmpty()) {
+            _state.update { it.copy(formulario = formulario.copy(errores = errores)) }
             return false
         }
 
@@ -385,7 +411,7 @@ open class CatalogoViewModel(
             docente = usuario
         )
 
-        val esBorrador = datosFaltantes(actividadBase).isNotEmpty() || formulario.estado.isBlank()
+        val esBorrador = formulario.esBorrador
         val estadoFinal = if (esBorrador) {
             "borrador"
         } else if (formulario.estado == "Disponible") {
@@ -402,7 +428,6 @@ open class CatalogoViewModel(
         reiniciarFiltros()
         return true
     }
-
     fun onAsistenteModuloChange(valor: String) {
         actualizarAsistente { it.copy(modulo = valor, moduloAplicado = valor) }
     }
@@ -653,7 +678,7 @@ open class CatalogoViewModel(
     }
 
     private fun errorCodigo(formulario: FormularioActividadUiState): String? {
-        if (!formulario.esNuevo) return null
+        if (!formulario.esNuevo || formulario.modulo.isBlank()) return null
         val codigo = formulario.codigo.trim()
         val esLectura = patronLectura.matches(codigo)
         val esMatematica = patronMatematica.matches(codigo)
@@ -672,7 +697,7 @@ open class CatalogoViewModel(
     }
 
     private fun errorModulo(formulario: FormularioActividadUiState): String? {
-        if (formulario.esNuevo) return null
+        if (formulario.esNuevo) return if (formulario.modulo.isBlank()) "Elige un módulo." else null
         val codigo = formulario.codigo.trim()
         return if (patronLectura.matches(codigo) && formulario.modulo == "Matemática") {
             "El identificador $codigo corresponde a Lectura. No puedes cambiar el módulo a Matemática."
@@ -786,18 +811,46 @@ open class CatalogoViewModel(
         _state.update { it.copy(pendientes = it.pendientes.filter { pendiente -> pendiente != codigo }) }
     }
 
-    private fun datosFaltantes(actividad: Actividad): List<String> {
-        val faltantes = mutableListOf<String>()
-        if (actividad.nombre.isBlank()) faltantes.add("el nombre")
-        if (actividad.modulo.isBlank()) faltantes.add("el módulo")
-        if (actividad.curso.isBlank()) faltantes.add("el curso")
-        if (actividad.contenido.isBlank()) faltantes.add("el contenido")
-        if (actividad.objetivo.isBlank()) faltantes.add("el objetivo pedagógico")
-        if (actividad.dificultad.isBlank()) faltantes.add("la dificultad")
-        if (actividad.instrucciones.isBlank()) faltantes.add("las instrucciones")
-        if (actividad.cantidadPreguntas == null) faltantes.add("la cantidad de preguntas")
-        if (actividad.intentosPermitidos == null) faltantes.add("los intentos permitidos")
-        return faltantes
+    private fun formularioDe(actividad: Actividad): FormularioActividadUiState {
+        return FormularioActividadUiState(
+            esNuevo = false,
+            codigo = actividad.codigo,
+            nombre = actividad.nombre,
+            modulo = actividad.modulo,
+            curso = actividad.curso,
+            contenido = actividad.contenido,
+            objetivo = actividad.objetivo,
+            dificultad = actividad.dificultad,
+            instrucciones = actividad.instrucciones,
+            cantidadPreguntas = actividad.cantidadPreguntas?.toString() ?: "",
+            intentosPermitidos = actividad.intentosPermitidos?.toString() ?: "",
+            estado = nombreEstadoFormulario(actividad.estado),
+            tituloTexto = actividad.tituloTexto,
+            tipoTexto = actividad.tipoTexto,
+            contenidoTexto = actividad.contenidoTexto,
+            nivelVocabulario = actividad.nivelVocabulario,
+            preguntas = _state.value.preguntas.filter { it.actividadCodigo == actividad.codigo }
+        )
+    }
+
+    private fun siguienteIdentificador(modulo: String): String {
+        val prefijo = when (modulo) {
+            "Lectura" -> "LEC"
+            "Matemática" -> "MAT"
+            else -> ""
+        }
+        if (prefijo.isEmpty()) return ""
+        val patron = if (prefijo == "LEC") patronLectura else patronMatematica
+        var mayor = 0
+        for (actividad in _state.value.actividades) {
+            val codigo = actividad.codigo.trim().uppercase()
+            if (patron.matches(codigo)) {
+                val numero = codigo.substring(4).toInt()
+                if (numero > mayor) mayor = numero
+            }
+        }
+        val siguiente = if (mayor >= 999) 999 else mayor + 1
+        return prefijo + "-" + siguiente.toString().padStart(3, '0')
     }
 
     private fun armarMensaje(faltantes: List<String>): String {

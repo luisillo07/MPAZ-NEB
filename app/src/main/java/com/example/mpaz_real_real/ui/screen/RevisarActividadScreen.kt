@@ -15,9 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,18 +47,10 @@ fun RevisarActividadScreen(
 
     val medidas = obtenerMedidasAsistente()
 
-    var confirmarDesactivar by rememberSaveable { mutableStateOf(false) }
-
     if (actividad != null) {
         val esMatematica = actividad.modulo == "Matemática"
 
-        val cambiarEstado = {
-            if (actividad.estado == "disponible") {
-                confirmarDesactivar = true
-            } else {
-                viewModel.onCambiarEstado(actividad.codigo)
-            }
-        }
+        val cambiarEstado = { viewModel.onEstadoClick(actividad) }
 
         val datos: @Composable () -> Unit = {
             TituloDeSeccion("Datos de la actividad")
@@ -137,14 +126,12 @@ fun RevisarActividadScreen(
             }
         }
 
-        if (confirmarDesactivar) {
+        val actividadPorDesactivar = estado.actividadPorDesactivar
+        if (actividadPorDesactivar != null) {
             DialogoDesactivar(
-                nombre = actividad.nombre,
-                onConfirmar = {
-                    confirmarDesactivar = false
-                    viewModel.onCambiarEstado(actividad.codigo)
-                },
-                onCancelar = { confirmarDesactivar = false }
+                nombre = actividadPorDesactivar.nombre,
+                onConfirmar = viewModel::onConfirmarDesactivar,
+                onCancelar = viewModel::onCancelarDesactivar
             )
         }
         val mensajeError = estado.mensajeError

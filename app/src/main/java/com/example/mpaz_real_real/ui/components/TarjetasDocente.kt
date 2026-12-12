@@ -359,13 +359,13 @@ fun TarjetaPreguntaDocente(
 fun TarjetaAvisoBorrador(
     faltantes: List<String>,
     estadoFinal: String,
+    esBorrador: Boolean,
     estadoSinElegir: Boolean = false
 ) {
     val forma = MaterialTheme.shapes.medium
-    val incompleta = faltantes.isNotEmpty() || estadoSinElegir
 
     Surface(
-        color = if (incompleta) colorFondoEstado("en desarrollo") else colorFondoEstado("finalizada"),
+        color = if (esBorrador) colorFondoEstado("en desarrollo") else colorFondoEstado("finalizada"),
         shape = forma,
         modifier = Modifier
             .fillMaxWidth()
@@ -386,14 +386,14 @@ fun TarjetaAvisoBorrador(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(color = Color.White, shape = CircleShape) {
                     Text(
-                        text = if (incompleta) "Borrador" else estadoFinal,
-                        color = if (incompleta) OcreOscuro else colorTextoEstado("finalizada"),
+                        text = if (esBorrador) "Borrador" else estadoFinal,
+                        color = if (esBorrador) OcreOscuro else colorTextoEstado("finalizada"),
                         style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                     )
                 }
             }
-            if (incompleta) {
+            if (esBorrador) {
                 Text(
                     text = "Se guardará como borrador. Falta:",
                     color = Color.Black,

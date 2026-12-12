@@ -81,9 +81,6 @@ fun CatalogoScreen(
     val medidas = obtenerMedidasAsistente()
 
     var confirmarSalida by rememberSaveable { mutableStateOf(false) }
-    var filtroEstado by rememberSaveable { mutableStateOf("") }
-    var busqueda by rememberSaveable { mutableStateOf("") }
-    var codigoPorDesactivar by rememberSaveable { mutableStateOf("") }
     var filtrosVisibles by rememberSaveable { mutableStateOf(false) }
 
     BackHandler { confirmarSalida = true }
@@ -95,27 +92,7 @@ fun CatalogoScreen(
         }
     }
 
-    val disponibles = estado.actividades.count { it.estado == "disponible" }
-    val desactivadas = estado.actividades.count { it.estado == "desactivada" }
-    val borradores = estado.actividades.count { it.estado == "borrador" }
-
-    val textoBusqueda = busqueda.trim()
-    val visibles = estado.actividadesVisibles.filter { actividad ->
-        (filtroEstado.isEmpty() || actividad.estado == filtroEstado) &&
-                (textoBusqueda.isEmpty() ||
-                        actividad.nombre.contains(textoBusqueda, ignoreCase = true) ||
-                        actividad.codigo.contains(textoBusqueda, ignoreCase = true))
-    }
-
-    val hayFiltros = filtroEstado.isNotEmpty() || textoBusqueda.isNotEmpty() ||
-            estado.moduloAplicado != "Todos" || estado.cursoAplicado != "Todos" ||
-            estado.contenidoAplicado != "Todos" || estado.dificultadAplicado != "Todos"
-
-    val quitarFiltros = {
-        filtroEstado = ""
-        busqueda = ""
-        viewModel.reiniciarFiltros()
-    }
+    val visibles = estado.actividadesVisibles
 
     val cambiarModulo = { valor: String ->
         viewModel.onModuloChange(valor)
@@ -132,14 +109,6 @@ fun CatalogoScreen(
     val cambiarDificultad = { valor: String ->
         viewModel.onDificultadChange(valor)
         viewModel.onFiltrarClick()
-    }
-
-    val cambiarEstado = { actividad: Actividad ->
-        if (actividad.estado == "disponible") {
-            codigoPorDesactivar = actividad.codigo
-        } else {
-            viewModel.onCambiarEstado(actividad.codigo)
-        }
     }
 
     val onAgregar = {
@@ -182,37 +151,31 @@ fun CatalogoScreen(
                     ) {
                         TarjetaResumenEstado(
                             titulo = "DISPONIBLES",
-                            cantidad = disponibles,
+                            cantidad = estado.disponibles,
                             color = colorNumeroResumen("finalizada"),
                             modifier = Modifier.weight(1f),
                             fondo = colorFondoEstado("finalizada"),
-                            seleccionada = filtroEstado == "disponible",
-                            onClick = {
-                                filtroEstado = if (filtroEstado == "disponible") "" else "disponible"
-                            },
+                            seleccionada = estado.filtroEstado == "disponible",
+                            onClick = { viewModel.onFiltroCatalogoClick("disponible") },
                             compacta = true
                         )
                         TarjetaResumenEstado(
                             titulo = "DESACTIVADAS",
-                            cantidad = desactivadas,
+                            cantidad = estado.desactivadas,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f),
-                            seleccionada = filtroEstado == "desactivada",
-                            onClick = {
-                                filtroEstado = if (filtroEstado == "desactivada") "" else "desactivada"
-                            },
+                            seleccionada = estado.filtroEstado == "desactivada",
+                            onClick = { viewModel.onFiltroCatalogoClick("desactivada") },
                             compacta = true
                         )
                         TarjetaResumenEstado(
                             titulo = "BORRADORES",
-                            cantidad = borradores,
+                            cantidad = estado.borradores,
                             color = colorNumeroResumen("en desarrollo"),
                             modifier = Modifier.weight(1f),
                             fondo = colorFondoEstado("en desarrollo"),
-                            seleccionada = filtroEstado == "borrador",
-                            onClick = {
-                                filtroEstado = if (filtroEstado == "borrador") "" else "borrador"
-                            },
+                            seleccionada = estado.filtroEstado == "borrador",
+                            onClick = { viewModel.onFiltroCatalogoClick("borrador") },
                             compacta = true
                         )
                     }
@@ -220,10 +183,7 @@ fun CatalogoScreen(
 
                 item {
                     val filtroGrande = medidas.expandida && !medidas.alturaCompacta
-                    val filtrosPuestos = listOf(
-                        estado.moduloAplicado, estado.cursoAplicado,
-                        estado.contenidoAplicado, estado.dificultadAplicado
-                    ).count { it != "Todos" }
+                    val filtrosPuestos = estado.filtrosPuestos
 
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(
@@ -234,8 +194,8 @@ fun CatalogoScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             CampoBusqueda(
-                                valor = busqueda,
-                                onValorChange = { busqueda = it },
+                                valor = estado.busqueda,
+                                onValorChange = viewModel::onBusquedaChange,
                                 modifier = Modifier.weight(1f)
                             )
                             BotonCatalogo(
@@ -319,12 +279,12 @@ fun CatalogoScreen(
                     }
                 }
 
-                if (filtroEstado.isNotEmpty()) {
+                if (estado.filtroEstado.isNotEmpty()) {
                     item {
                         Box(modifier = Modifier.padding(horizontal = medidas.margen)) {
                             EtiquetaFiltroActivo(
-                                texto = nombreEstado(filtroEstado),
-                                onQuitar = { filtroEstado = "" }
+                                texto = nombreEstado(estado.filtroEstado),
+                                onQuitar = { viewModel.onFiltroCatalogoClick(estado.filtroEstado) }
                             )
                         }
                     }
@@ -333,12 +293,12 @@ fun CatalogoScreen(
                 if (visibles.isEmpty()) {
                     item {
                         Box(modifier = Modifier.padding(horizontal = medidas.margen)) {
-                            if (hayFiltros) {
+                            if (estado.hayFiltros) {
                                 TarjetaVacia(
                                     titulo = "No hay actividades",
                                     mensaje = "Ninguna actividad cumple con los filtros o la búsqueda.",
                                     textoBoton = "Quitar filtros",
-                                    onBoton = quitarFiltros
+                                    onBoton = viewModel::reiniciarFiltros
                                 )
                             } else {
                                 TarjetaVacia(
@@ -358,11 +318,11 @@ fun CatalogoScreen(
                             horizontalArrangement = Arrangement.spacedBy(medidas.separacion)
                         ) {
                             Box(modifier = Modifier.weight(1f)) {
-                                TarjetaDelCatalogo(visibles[fila * 2], navController, viewModel, cambiarEstado)
+                                TarjetaDelCatalogo(visibles[fila * 2], navController, viewModel)
                             }
                             if (fila * 2 + 1 < visibles.size) {
                                 Box(modifier = Modifier.weight(1f)) {
-                                    TarjetaDelCatalogo(visibles[fila * 2 + 1], navController, viewModel, cambiarEstado)
+                                    TarjetaDelCatalogo(visibles[fila * 2 + 1], navController, viewModel)
                                 }
                             } else {
                                 Spacer(modifier = Modifier.weight(1f))
@@ -372,7 +332,7 @@ fun CatalogoScreen(
                 } else {
                     items(visibles) { actividad ->
                         Box(modifier = Modifier.padding(horizontal = medidas.margen)) {
-                            TarjetaDelCatalogo(actividad, navController, viewModel, cambiarEstado)
+                            TarjetaDelCatalogo(actividad, navController, viewModel)
                         }
                     }
                 }
@@ -435,15 +395,12 @@ fun CatalogoScreen(
         DialogoEnviando("Enviando al servidor…")
     }
 
-    val actividadPorDesactivar = estado.actividades.firstOrNull { it.codigo == codigoPorDesactivar }
+    val actividadPorDesactivar = estado.actividadPorDesactivar
     if (actividadPorDesactivar != null) {
         DialogoDesactivar(
             nombre = actividadPorDesactivar.nombre,
-            onConfirmar = {
-                codigoPorDesactivar = ""
-                viewModel.onCambiarEstado(actividadPorDesactivar.codigo)
-            },
-            onCancelar = { codigoPorDesactivar = "" }
+            onConfirmar = viewModel::onConfirmarDesactivar,
+            onCancelar = viewModel::onCancelarDesactivar
         )
     }
 
@@ -469,8 +426,7 @@ fun CatalogoScreen(
 private fun TarjetaDelCatalogo(
     actividad: Actividad,
     navController: NavController,
-    viewModel: CatalogoViewModel,
-    cambiarEstado: (Actividad) -> Unit
+    viewModel: CatalogoViewModel
 ) {
     TarjetaActividadDocente(
         actividad = actividad,
@@ -482,7 +438,7 @@ private fun TarjetaDelCatalogo(
             viewModel.onEditarClick(actividad)
             navController.navigate(Screen.Formulario.route)
         },
-        onCambiarEstado = { cambiarEstado(actividad) },
+        onCambiarEstado = { viewModel.onEstadoClick(actividad) },
         onEliminar = { viewModel.onEliminarClick(actividad) }
     )
 }

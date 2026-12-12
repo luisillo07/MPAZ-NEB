@@ -28,7 +28,11 @@ data class CatalogoUiState(
     val errorServidor: String = "",
     val enviando: Boolean = false,
     val codigoPorEliminar: String? = null,
+    val codigoPorDesactivar: String? = null,
+    val filtroEstado: String = "",
+    val busqueda: String = "",
     val formulario: FormularioActividadUiState = FormularioActividadUiState(),
+    val formularioInicial: FormularioActividadUiState = FormularioActividadUiState(),
     val asistente: AsistenteUiState = AsistenteUiState()
 ) {
     val actividadesVisibles: List<Actividad>
@@ -36,11 +40,48 @@ data class CatalogoUiState(
             (moduloAplicado == "Todos" || actividad.modulo == moduloAplicado) &&
                     (cursoAplicado == "Todos" || actividad.curso == cursoAplicado) &&
                     (contenidoAplicado == "Todos" || actividad.contenido == contenidoAplicado) &&
-                    (dificultadAplicado == "Todos" || actividad.dificultad == dificultadAplicado)
+                    (dificultadAplicado == "Todos" || actividad.dificultad == dificultadAplicado) &&
+                    (filtroEstado.isEmpty() || actividad.estado == filtroEstado) &&
+                    (busqueda.isBlank() ||
+                            actividad.nombre.contains(busqueda.trim(), ignoreCase = true) ||
+                            actividad.codigo.contains(busqueda.trim(), ignoreCase = true))
         }
+
+    val disponibles: Int
+        get() = actividades.count { it.estado == "disponible" }
+
+    val desactivadas: Int
+        get() = actividades.count { it.estado == "desactivada" }
+
+    val borradores: Int
+        get() = actividades.count { it.estado == "borrador" }
+
+    val filtrosPuestos: Int
+        get() = listOf(moduloAplicado, cursoAplicado, contenidoAplicado, dificultadAplicado).count { it != "Todos" }
+
+    val hayFiltros: Boolean
+        get() = filtrosPuestos > 0 || filtroEstado.isNotEmpty() || busqueda.isNotBlank()
 
     val actividadPorEliminar: Actividad?
         get() = actividades.firstOrNull { it.codigo == codigoPorEliminar }
+
+    val actividadPorDesactivar: Actividad?
+        get() = actividades.firstOrNull { it.codigo == codigoPorDesactivar }
+
+    val hayCambios: Boolean
+        get() = formulario.copy(errores = FormularioActividadErrores()) != formularioInicial
+
+    val opcionesModuloFormulario: List<String>
+        get() = opcionesModulo.filter { it != "Todos" }
+
+    val opcionesCursoFormulario: List<String>
+        get() = opcionesCurso.filter { it != "Todos" }
+
+    val opcionesContenidoFormulario: List<String>
+        get() = opcionesContenido.filter { it != "Todos" }
+
+    val opcionesDificultadFormulario: List<String>
+        get() = opcionesDificultad.filter { it != "Todos" }
 
     val actividadRevisada: Actividad?
         get() = actividades.firstOrNull { it.codigo == codigoRevision }
