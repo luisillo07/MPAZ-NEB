@@ -8,5 +8,6 @@ data class Estudiante(
     @PrimaryKey
     val codigo: String,
     val nombre: String,
-    val usuario: String
+    val usuario: String,
+    val curso: String = ""
 )

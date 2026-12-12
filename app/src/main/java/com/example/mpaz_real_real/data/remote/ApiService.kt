@@ -16,6 +16,7 @@ import com.example.mpaz_real_real.data.model.SolicitudResponse
 import com.example.mpaz_real_real.data.model.UsuarioResponse
 import com.example.mpaz_real_real.data.model.SolicitudCuentaRequest
 import com.example.mpaz_real_real.data.model.SolicitudCuentaResponse
+import com.example.mpaz_real_real.data.model.AsignarRolRequest
 
 interface ApiService {
     @GET("/api/actividad")
@@ -59,4 +60,13 @@ interface ApiService {
 
     @POST("/api/cuenta")
     suspend fun crearCuenta(@Body solicitud: SolicitudCuentaRequest): SolicitudCuentaResponse
+
+    @GET("/api/cuenta")
+    suspend fun obtenerCuentas(): List<SolicitudCuentaResponse>
+
+    @PUT("/api/cuenta/{id}/aceptar")
+    suspend fun aceptarCuenta(@Path("id") id: Int, @Body rol: AsignarRolRequest): SolicitudCuentaResponse
+
+    @DELETE("/api/cuenta/{id}")
+    suspend fun rechazarCuenta(@Path("id") id: Int)
 }

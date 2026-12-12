@@ -21,6 +21,9 @@ interface AsignacionDao {
     @Query("SELECT * FROM respuestas ORDER BY codigoTemporal, numeroPregunta")
     fun observarRespuestas(): Flow<List<RespuestaEntregada>>
 
+    @Query("SELECT * FROM estudiantes ORDER BY codigo")
+    suspend fun obtenerEstudiantes(): List<Estudiante>
+
     @Query("SELECT * FROM asignaciones ORDER BY rowid")
     suspend fun obtenerAsignaciones(): List<Asignacion>
 

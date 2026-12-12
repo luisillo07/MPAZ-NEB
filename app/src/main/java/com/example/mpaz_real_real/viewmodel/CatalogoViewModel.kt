@@ -452,9 +452,10 @@ open class CatalogoViewModel(
     }
     fun recargarAsistente() {
         viewModelScope.launch {
+            val estudiantes = asignacionDao.obtenerEstudiantes()
             val asignaciones = asignacionDao.obtenerAsignaciones()
             val respuestas = asignacionDao.obtenerRespuestas()
-            actualizarAsistente { it.copy(asignaciones = asignaciones, respuestas = respuestas) }
+            actualizarAsistente { it.copy(estudiantes = estudiantes, asignaciones = asignaciones, respuestas = respuestas) }
         }
     }
 

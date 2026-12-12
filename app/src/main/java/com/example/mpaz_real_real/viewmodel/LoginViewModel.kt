@@ -22,6 +22,9 @@ import com.example.mpaz_real_real.repository.SolicitudRepository
 import retrofit2.HttpException
 import com.example.mpaz_real_real.data.model.SolicitudResponse
 import com.example.mpaz_real_real.model.RegistroUiState
+import com.example.mpaz_real_real.data.local.dao.AsignacionDao
+import com.example.mpaz_real_real.data.model.SolicitudCuentaResponse
+import com.example.mpaz_real_real.model.Estudiante
 
 open class LoginViewModel(
     application: Application
@@ -40,6 +43,8 @@ open class LoginViewModel(
     protected open val usuarioRepository: UsuarioRepository by lazy { UsuarioRepository() }
 
     protected open val solicitudRepository: SolicitudRepository by lazy { SolicitudRepository() }
+
+    protected open val asignacionDao: AsignacionDao by lazy { database.asignacionDao }
 
     private val _state = MutableStateFlow(LoginUiState())
 
@@ -450,6 +455,85 @@ open class LoginViewModel(
                 }
             }
             cargarSolicitudes()
+        }
+    }
+
+    fun cargarCuentas() {
+        viewModelScope.launch {
+            try {
+                val cuentas = solicitudRepository.obtenerCuentas()
+                _state.update { it.copy(administrador = it.administrador.copy(cuentas = cuentas)) }
+            } catch (e: Exception) {
+                println("Error al obtener las cuentas: ${e.localizedMessage}")
+            }
+        }
+    }
+
+    fun elegirRol(cuenta: SolicitudCuentaResponse, rol: String) {
+        _state.update {
+            val roles = it.administrador.rolesElegidos + (cuenta.id to rol)
+            it.copy(administrador = it.administrador.copy(rolesElegidos = roles, cuentaSinRol = null))
+        }
+    }
+
+    fun validarRol(cuenta: SolicitudCuentaResponse): Boolean {
+        val tieneRol = _state.value.administrador.rolesElegidos.containsKey(cuenta.id)
+        if (!tieneRol) {
+            _state.update { it.copy(administrador = it.administrador.copy(cuentaSinRol = cuenta.id)) }
+        }
+        return tieneRol
+    }
+
+    fun aceptarCuenta(cuenta: SolicitudCuentaResponse) {
+        val rol = _state.value.administrador.rolesElegidos[cuenta.id] ?: return
+        viewModelScope.launch {
+            try {
+                val respuesta = solicitudRepository.aceptarCuenta(cuenta.id, rol.lowercase())
+                val codigo = respuesta.codigoEstudiante
+                if (codigo != null) {
+                    try {
+                        asignacionDao.insertarEstudiante(
+                            Estudiante(codigo = codigo, nombre = respuesta.nombre ?: respuesta.usuario, usuario = respuesta.usuario, curso = respuesta.curso ?: "")
+                        )
+                    } catch (e: Exception) {
+                        println("La ficha $codigo no se pudo guardar en Room: ${e.localizedMessage}")
+                    }
+                }
+                _state.update {
+                    it.copy(administrador = it.administrador.copy(mensajeExito = "Se creó la cuenta de ${cuenta.usuario} como ${rol.lowercase()}."))
+                }
+            } catch (e: HttpException) {
+                _state.update {
+                    it.copy(administrador = it.administrador.copy(mensajeError = "No se pudo crear la cuenta (error ${e.code()}). Puede que ya haya sido revisada."))
+                }
+            } catch (e: Exception) {
+                println("Error al aceptar la cuenta: ${e.localizedMessage}")
+                _state.update {
+                    it.copy(administrador = it.administrador.copy(mensajeError = "No se pudo aceptar. Revisa la conexión e inténtalo de nuevo."))
+                }
+            }
+            cargarCuentas()
+        }
+    }
+
+    fun rechazarCuenta(cuenta: SolicitudCuentaResponse) {
+        viewModelScope.launch {
+            try {
+                solicitudRepository.rechazarCuenta(cuenta.id)
+                _state.update {
+                    it.copy(administrador = it.administrador.copy(mensajeExito = "Se rechazó la cuenta de ${cuenta.usuario} y se borró su solicitud."))
+                }
+            } catch (e: HttpException) {
+                _state.update {
+                    it.copy(administrador = it.administrador.copy(mensajeError = "Esta solicitud ya había sido revisada."))
+                }
+            } catch (e: Exception) {
+                println("Error al rechazar la cuenta: ${e.localizedMessage}")
+                _state.update {
+                    it.copy(administrador = it.administrador.copy(mensajeError = "No se pudo rechazar. Revisa la conexión e inténtalo de nuevo."))
+                }
+            }
+            cargarCuentas()
         }
     }
 

@@ -59,6 +59,8 @@ import com.example.mpaz_real_real.ui.components.DialogoError
 import com.example.mpaz_real_real.ui.utils.obtenerMedidasAsistente
 import com.example.mpaz_real_real.viewmodel.LoginViewModel
 import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.mpaz_real_real.data.model.SolicitudCuentaResponse
+import com.example.mpaz_real_real.ui.components.CampoDesplegable
 
 @Composable
 fun AdministradorScreen(
@@ -73,9 +75,12 @@ fun AdministradorScreen(
     var porConfirmar by remember { mutableStateOf<Pair<SolicitudResponse, Boolean>?>(null) }
     var confirmarSalida by rememberSaveable { mutableStateOf(false) }
     var ultimaFueAceptar by rememberSaveable { mutableStateOf(true) }
+    var cuentaPorAceptar by remember { mutableStateOf<SolicitudCuentaResponse?>(null) }
+    var cuentaPorRechazar by remember { mutableStateOf<SolicitudCuentaResponse?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.cargarSolicitudes()
+        viewModel.cargarCuentas()
     }
 
     AdministradorContenido(
@@ -83,9 +88,56 @@ fun AdministradorScreen(
         expandida = medidas.expandida,
         onAceptar = { porConfirmar = Pair(it, true) },
         onRechazar = { porConfirmar = Pair(it, false) },
-        onActualizar = viewModel::cargarSolicitudes,
+        onElegirRol = viewModel::elegirRol,
+        onAceptarCuenta = { cuenta ->
+            if (viewModel.validarRol(cuenta)) {
+                cuentaPorAceptar = cuenta
+            }
+        },
+        onRechazarCuenta = { cuentaPorRechazar = it },
+        onActualizar = {
+            viewModel.cargarSolicitudes()
+            viewModel.cargarCuentas()
+        },
         onSalir = { confirmarSalida = true }
     )
+
+    val cuentaAceptar = cuentaPorAceptar
+    if (cuentaAceptar != null) {
+        val rol = estado.rolesElegidos[cuentaAceptar.id] ?: ""
+        DialogoConfirmar(
+            titulo = "¿Crear la cuenta?",
+            mensaje = if (rol == "Estudiante") {
+                "${cuentaAceptar.usuario} entrará como estudiante. Su ficha será ${textoFicha(cuentaAceptar)}, con el siguiente código libre."
+            } else {
+                "${cuentaAceptar.usuario} entrará como ${rol.lowercase()}."
+            },
+            textoConfirmar = "Crear",
+            textoCancelar = "Cancelar",
+            onConfirmar = {
+                cuentaPorAceptar = null
+                ultimaFueAceptar = true
+                viewModel.aceptarCuenta(cuentaAceptar)
+            },
+            onCancelar = { cuentaPorAceptar = null }
+        )
+    }
+
+    val cuentaRechazar = cuentaPorRechazar
+    if (cuentaRechazar != null) {
+        DialogoConfirmar(
+            titulo = "¿Rechazar la cuenta?",
+            mensaje = "No se creará la cuenta de ${cuentaRechazar.usuario} y su solicitud se borrará.",
+            textoConfirmar = "Rechazar",
+            textoCancelar = "Cancelar",
+            onConfirmar = {
+                cuentaPorRechazar = null
+                ultimaFueAceptar = false
+                viewModel.rechazarCuenta(cuentaRechazar)
+            },
+            onCancelar = { cuentaPorRechazar = null }
+        )
+    }
 
     val pendiente = porConfirmar
     if (pendiente != null) {
@@ -146,6 +198,9 @@ fun AdministradorContenido(
     expandida: Boolean,
     onAceptar: (SolicitudResponse) -> Unit,
     onRechazar: (SolicitudResponse) -> Unit,
+    onElegirRol: (SolicitudCuentaResponse, String) -> Unit,
+    onAceptarCuenta: (SolicitudCuentaResponse) -> Unit,
+    onRechazarCuenta: (SolicitudCuentaResponse) -> Unit,
     onActualizar: () -> Unit,
     onSalir: () -> Unit
 ) {
@@ -159,7 +214,7 @@ fun AdministradorContenido(
                 .padding(innerPadding)
         ) {
             EncabezadoAdministrador(
-                titulo = if (expandida) "Cambios de contraseña" else "Contraseñas",
+                titulo = "Solicitudes",
                 margen = margen,
                 onSalir = onSalir
             )
@@ -172,31 +227,7 @@ fun AdministradorContenido(
             ) {
                 item { Spacer(modifier = Modifier.height(4.dp)) }
 
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Solicitudes pendientes",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Surface(
-                            color = Beige,
-                            shape = CircleShape,
-                            modifier = Modifier.border(width = 1.dp, color = Color.Black, shape = CircleShape)
-                        ) {
-                            Text(
-                                text = if (total == 1) "1 solicitud" else "$total solicitudes",
-                                color = Color.Black,
-                                style = MaterialTheme.typography.labelLarge,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                }
+                item { TituloSeccion(titulo = "Cambios de contraseña", total = total) }
 
                 if (estado.cargando && estado.solicitudes.isEmpty()) {
                     item { Text(text = "Cargando…", style = MaterialTheme.typography.bodyMedium) }
@@ -225,6 +256,39 @@ fun AdministradorContenido(
                     }
                 }
 
+                item { TituloSeccion(titulo = "Cuentas nuevas", total = estado.cuentas.size) }
+
+                if (estado.cuentas.isEmpty()) {
+                    item {
+                        TarjetaVacia(
+                            titulo = "No hay cuentas por revisar",
+                            mensaje = "Cuando alguien use «Crear cuenta» aparecerá aquí."
+                        )
+                    }
+                } else if (expandida) {
+                    item {
+                        TablaCuentas(
+                            cuentas = estado.cuentas,
+                            rolesElegidos = estado.rolesElegidos,
+                            cuentaSinRol = estado.cuentaSinRol,
+                            onElegirRol = onElegirRol,
+                            onAceptar = onAceptarCuenta,
+                            onRechazar = onRechazarCuenta
+                        )
+                    }
+                } else {
+                    items(estado.cuentas) { cuenta ->
+                        TarjetaCuenta(
+                            cuenta = cuenta,
+                            rol = estado.rolesElegidos[cuenta.id],
+                            errorRol = errorRol(cuenta, estado.cuentaSinRol),
+                            onElegirRol = { rol -> onElegirRol(cuenta, rol) },
+                            onAceptar = { onAceptarCuenta(cuenta) },
+                            onRechazar = { onRechazarCuenta(cuenta) }
+                        )
+                    }
+                }
+
                 item { Spacer(modifier = Modifier.height(4.dp)) }
             }
 
@@ -235,6 +299,33 @@ fun AdministradorContenido(
                     .fillMaxWidth()
                     .padding(horizontal = margen, vertical = 12.dp)
                     .height(48.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun TituloSeccion(titulo: String, total: Int) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = titulo,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Surface(
+            color = Beige,
+            shape = CircleShape,
+            modifier = Modifier.border(width = 1.dp, color = Color.Black, shape = CircleShape)
+        ) {
+            Text(
+                text = if (total == 1) "1 solicitud" else "$total solicitudes",
+                color = Color.Black,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
             )
         }
     }
@@ -424,6 +515,146 @@ private fun BotonAccion(
     }
 }
 
+private fun traeFicha(cuenta: SolicitudCuentaResponse): Boolean {
+    return !cuenta.nombre.isNullOrBlank() && !cuenta.curso.isNullOrBlank()
+}
+
+private fun textoFicha(cuenta: SolicitudCuentaResponse): String {
+    return if (traeFicha(cuenta)) "${cuenta.nombre} · ${cuenta.curso}" else "No indicó"
+}
+
+private fun textoNombre(cuenta: SolicitudCuentaResponse): String {
+    return if (cuenta.nombre.isNullOrBlank()) "No indicó" else cuenta.nombre
+}
+
+private fun textoCurso(cuenta: SolicitudCuentaResponse): String {
+    return if (cuenta.curso.isNullOrBlank()) "No indicó" else cuenta.curso
+}
+
+private fun rolesPara(cuenta: SolicitudCuentaResponse): List<String> {
+    return if (traeFicha(cuenta)) listOf("Estudiante", "Docente", "Asistente") else listOf("Docente", "Asistente")
+}
+
+private fun errorRol(cuenta: SolicitudCuentaResponse, cuentaSinRol: Int?): String? {
+    return if (cuentaSinRol == cuenta.id) "Elige un rol" else null
+}
+
+@Composable
+private fun TablaCuentas(
+    cuentas: List<SolicitudCuentaResponse>,
+    rolesElegidos: Map<Int, String>,
+    cuentaSinRol: Int?,
+    onElegirRol: (SolicitudCuentaResponse, String) -> Unit,
+    onAceptar: (SolicitudCuentaResponse) -> Unit,
+    onRechazar: (SolicitudCuentaResponse) -> Unit
+) {
+    val forma = MaterialTheme.shapes.medium
+
+    Surface(
+        color = fondoTarjetaResumen(),
+        shape = forma,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(width = 1.dp, color = Color.Black, shape = forma)
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(12.dp)
+            ) {
+                TextoColumna("Usuario", Modifier.weight(1f), negrita = true)
+                TextoColumna("Alias", Modifier.weight(1f), negrita = true)
+                TextoColumna("Nombre", Modifier.weight(1.1f), negrita = true)
+                TextoColumna("Curso", Modifier.weight(0.9f), negrita = true)
+                TextoColumna("Rol", Modifier.weight(1.3f), negrita = true)
+                TextoColumna("Acciones", Modifier.weight(1.3f), negrita = true)
+            }
+            cuentas.forEach { cuenta ->
+                LineaNegra()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextoColumna(cuenta.usuario, Modifier.weight(1f), negrita = true)
+                    TextoColumna(cuenta.alias, Modifier.weight(1f))
+                    TextoColumna(textoNombre(cuenta), Modifier.weight(1.1f))
+                    TextoColumna(textoCurso(cuenta), Modifier.weight(0.9f))
+                    CampoDesplegable(
+                        valor = rolesElegidos[cuenta.id] ?: "Elegir rol",
+                        opciones = rolesPara(cuenta),
+                        onElegir = { rol -> onElegirRol(cuenta, rol) },
+                        etiqueta = "Rol",
+                        error = errorRol(cuenta, cuentaSinRol),
+                        modifier = Modifier
+                            .weight(1.3f)
+                            .padding(end = 12.dp)
+                    )
+                    Column(
+                        modifier = Modifier.weight(1.3f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        BotonAceptar(Modifier.fillMaxWidth()) { onAceptar(cuenta) }
+                        BotonRechazar(Modifier.fillMaxWidth()) { onRechazar(cuenta) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TarjetaCuenta(
+    cuenta: SolicitudCuentaResponse,
+    rol: String?,
+    errorRol: String?,
+    onElegirRol: (String) -> Unit,
+    onAceptar: () -> Unit,
+    onRechazar: () -> Unit
+) {
+    val forma = MaterialTheme.shapes.medium
+
+    Surface(
+        color = fondoTarjetaResumen(),
+        shape = forma,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(width = 1.dp, color = Color.Black, shape = forma)
+    ) {
+        Column {
+            FilaDato("Usuario", cuenta.usuario, clave = false)
+            LineaNegra()
+            FilaDato("Alias", cuenta.alias, clave = false)
+            LineaNegra()
+            FilaDato("Nombre", textoNombre(cuenta), clave = false)
+            LineaNegra()
+            FilaDato("Curso", textoCurso(cuenta), clave = false)
+            LineaNegra()
+            CampoDesplegable(
+                valor = rol ?: "Elegir rol",
+                opciones = rolesPara(cuenta),
+                onElegir = onElegirRol,
+                etiqueta = "Rol",
+                error = errorRol,
+                modifier = Modifier.padding(12.dp)
+            )
+            LineaNegra()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                BotonAceptar(Modifier.weight(1f), onAceptar)
+                BotonRechazar(Modifier.weight(1f), onRechazar)
+            }
+        }
+    }
+}
+
 @Composable
 private fun LineaNegra() {
     Box(
@@ -433,6 +664,11 @@ private fun LineaNegra() {
             .background(Color.Black)
     )
 }
+
+private val cuentasDePrueba = listOf(
+    SolicitudCuentaResponse(1, "ana.perez", "Anita", "Ana Pérez", "2.º básico", null, null, "pendiente", ""),
+    SolicitudCuentaResponse(2, "profe.luis", "Profe Luis", null, null, null, null, "pendiente", "")
+)
 
 private val solicitudesDePrueba = listOf(
     SolicitudResponse(1, "docente", "1234", "Docente.2026", "pendiente", ""),
@@ -445,10 +681,18 @@ private val solicitudesDePrueba = listOf(
 fun AdministradorExpandidaPreview() {
     Mpaz_real_realTheme {
         AdministradorContenido(
-            estado = AdministradorUiState(solicitudes = solicitudesDePrueba),
+            estado = AdministradorUiState(
+                solicitudes = solicitudesDePrueba,
+                cuentas = cuentasDePrueba,
+                rolesElegidos = mapOf(1 to "Estudiante"),
+                cuentaSinRol = 2
+            ),
             expandida = true,
             onAceptar = {},
             onRechazar = {},
+            onElegirRol = { _, _ -> },
+            onAceptarCuenta = {},
+            onRechazarCuenta = {},
             onActualizar = {},
             onSalir = {}
         )
@@ -460,10 +704,18 @@ fun AdministradorExpandidaPreview() {
 fun AdministradorCompactaPreview() {
     Mpaz_real_realTheme {
         AdministradorContenido(
-            estado = AdministradorUiState(solicitudes = solicitudesDePrueba),
+            estado = AdministradorUiState(
+                solicitudes = solicitudesDePrueba,
+                cuentas = cuentasDePrueba,
+                rolesElegidos = mapOf(1 to "Estudiante"),
+                cuentaSinRol = 2
+            ),
             expandida = false,
             onAceptar = {},
             onRechazar = {},
+            onElegirRol = { _, _ -> },
+            onAceptarCuenta = {},
+            onRechazarCuenta = {},
             onActualizar = {},
             onSalir = {}
         )

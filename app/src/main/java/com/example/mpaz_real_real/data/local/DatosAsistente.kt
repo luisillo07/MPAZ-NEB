@@ -13,12 +13,12 @@ private fun aMilisegundos(fecha: String): Long {
 }
 
 val estudiantesIniciales = listOf(
-    Estudiante("EST-001", "Estudiante ficticio 1", "estudiante1"),
-    Estudiante("EST-002", "Estudiante ficticio 2", "estudiante2"),
-    Estudiante("EST-003", "Estudiante ficticio 3", "estudiante3"),
-    Estudiante("EST-004", "Estudiante ficticio 4", "estudiante4"),
-    Estudiante("EST-005", "Estudiante ficticio 5", "estudiante5"),
-    Estudiante("EST-006", "Estudiante ficticio 6", "estudiante6")
+    Estudiante("EST-001", "Estudiante ficticio 1", "estudiante1", "2.º básico"),
+    Estudiante("EST-002", "Estudiante ficticio 2", "estudiante2", "2.º básico"),
+    Estudiante("EST-003", "Estudiante ficticio 3", "estudiante3", "2.º básico"),
+    Estudiante("EST-004", "Estudiante ficticio 4", "estudiante4", "2.º básico"),
+    Estudiante("EST-005", "Estudiante ficticio 5", "estudiante5", "2.º básico"),
+    Estudiante("EST-006", "Estudiante ficticio 6", "estudiante6", "2.º básico")
 )
 
 val asignacionesIniciales = listOf(
