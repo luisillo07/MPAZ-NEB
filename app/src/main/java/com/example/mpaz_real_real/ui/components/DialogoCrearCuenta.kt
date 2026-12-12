@@ -107,14 +107,16 @@ fun DialogoCrearCuenta(
                     onCambio = onContraseniaChange,
                     etiqueta = "Contraseña",
                     icono = Icons.Default.Lock,
-                    error = registro.errorContrasenia
+                    error = registro.errorContrasenia,
+                    esContrasenia = true
                 )
                 CampoRecuperar(
                     valor = registro.repetirContrasenia,
                     onCambio = onRepetirChange,
                     etiqueta = "Repetir contraseña",
                     icono = Icons.Default.Lock,
-                    error = registro.errorRepetir
+                    error = registro.errorRepetir,
+                    esContrasenia = true
                 )
 
                 Text(

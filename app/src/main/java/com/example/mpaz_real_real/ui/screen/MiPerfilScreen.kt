@@ -193,14 +193,16 @@ fun MiPerfilContenido(
                             onCambio = onNuevaChange,
                             etiqueta = "Nueva contraseña",
                             icono = Icons.Default.Lock,
-                            error = perfil.errorNueva
+                            error = perfil.errorNueva,
+                            esContrasenia = true
                         )
                         CampoRecuperar(
                             valor = perfil.repetirContrasenia,
                             onCambio = onRepetirChange,
                             etiqueta = "Repetir contraseña",
                             icono = Icons.Default.Lock,
-                            error = perfil.errorRepetir
+                            error = perfil.errorRepetir,
+                            esContrasenia = true
                         )
 
                         Text(
@@ -214,7 +216,8 @@ fun MiPerfilContenido(
                             onCambio = onActualChange,
                             etiqueta = "Contraseña actual",
                             icono = Icons.Default.Lock,
-                            error = perfil.errorActual
+                            error = perfil.errorActual,
+                            esContrasenia = true
                         )
 
                         if (perfil.errorServidor != null) {

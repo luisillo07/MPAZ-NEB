@@ -119,7 +119,8 @@ fun LoginScreen(
             onNuevaChange = viewModel::recuperarNuevaChanged,
             onRepetirChange = viewModel::recuperarRepetirChanged,
             onEnviar = viewModel::enviarSolicitud,
-            onCancelar = viewModel::cerrarRecuperar
+            onCancelar = viewModel::cerrarRecuperar,
+            horizontal = horizontal
         )
     }
 
