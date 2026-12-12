@@ -39,6 +39,7 @@ import com.example.mpaz_real_real.ui.utils.colorCabecera
 import com.example.mpaz_real_real.ui.utils.colorFondo
 import com.example.mpaz_real_real.ui.utils.obtenerMedidasAsistente
 import com.example.mpaz_real_real.viewmodel.ActividadViewModel
+import com.example.mpaz_real_real.ui.components.MensajeError
 
 @Composable
 fun QuedanIntentosScreen(
@@ -57,13 +58,6 @@ fun QuedanIntentosScreen(
             CircularProgressIndicator()
         }
     } else {
-        val restantes = (actividad.intentosPermitidos ?: 0) - estado.intentosUsados
-        val porPregunta = estado.preguntas.mapIndexed { posicion, pregunta ->
-            estado.respuestas.getOrNull(posicion)?.let { elegida -> elegida == pregunta.correcta }
-        }
-        val aciertos = porPregunta.count { it == true }
-        val errores = porPregunta.count { it == false }
-        val sinResponder = porPregunta.count { it == null }
         val unidad = if (actividad.modulo == "Matemática") "ejercicio" else "pregunta"
         val onReintentar: () -> Unit = {
             viewModel.onReintentar()
@@ -100,36 +94,39 @@ fun QuedanIntentosScreen(
                             .padding(horizontal = medidas.margen, vertical = if (medidas.alturaCompacta) 6.dp else 12.dp),
                         verticalArrangement = Arrangement.spacedBy(if (medidas.alturaCompacta) 8.dp else 12.dp)
                     ) {
+                        estado.errorEnvio?.let { mensaje ->
+                            MensajeError(texto = mensaje)
+                        }
                         TarjetaResultadoEstudiante(
-                            aciertos = aciertos,
-                            total = porPregunta.size,
-                            restantes = restantes,
+                            aciertos = estado.aciertos,
+                            total = estado.resultadosPorPregunta.size,
+                            restantes = estado.intentosRestantes,
                             fondo = colorFondo(actividad.modulo),
                             enFila = medidas.expandida
                         )
                         TiraPreguntasEstudiante(
-                            resultados = porPregunta,
+                            resultados = estado.resultadosPorPregunta,
                             unidad = unidad,
                             compacta = medidas.alturaCompacta
                         )
                         if (!medidas.alturaCompacta) {
                             Row(horizontalArrangement = Arrangement.spacedBy(medidas.separacion)) {
                                 DatoEstudiante(
-                                    valor = "$aciertos",
+                                    valor = "${estado.aciertos}",
                                     titulo = "aciertos",
                                     fondo = VerdeFondo,
                                     colorValor = VerdeEstado,
                                     modifier = Modifier.weight(1f)
                                 )
                                 DatoEstudiante(
-                                    valor = "$errores",
+                                    valor = "${estado.errores}",
                                     titulo = "errores",
                                     fondo = RosadoError,
                                     colorValor = RojoAviso,
                                     modifier = Modifier.weight(1f)
                                 )
                                 DatoEstudiante(
-                                    valor = "$sinResponder",
+                                    valor = "${estado.sinResponder}",
                                     titulo = "sin responder",
                                     fondo = GrisClaroResumen,
                                     colorValor = TextoNoDisponible,

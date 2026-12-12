@@ -18,9 +18,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -47,8 +44,6 @@ fun SeleccionarActividadScreen(
     val visibles = estado.actividadesParaAsignar
 
     val medidas = obtenerMedidasAsistente()
-
-    var actividadNoDisponible by rememberSaveable { mutableStateOf<String?>(null) }
 
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
         Column(
@@ -107,11 +102,8 @@ fun SeleccionarActividadScreen(
                             TarjetaActividadSeleccion(
                                 actividad = actividad,
                                 onClick = {
-                                    if (actividad.estado == "disponible") {
-                                        viewModel.onSeleccionarActividad(actividad)
+                                    if (viewModel.onSeleccionarActividad(actividad)) {
                                         navController.navigate(Screen.AsignarActividad.route)
-                                    } else {
-                                        actividadNoDisponible = actividad.codigo
                                     }
                                 }
                             )
@@ -135,13 +127,13 @@ fun SeleccionarActividadScreen(
         }
     }
 
-    val tocada = estado.actividadPorCodigo(actividadNoDisponible ?: "")
+    val tocada = estado.actividadNoDisponible
     if (tocada != null) {
         DialogoAviso(
             titulo = "Actividad no disponible",
             mensaje = "«${tocada.nombre}» está desactivada. Pide a un docente que la active.",
             fondo = colorFondoNoDisponible(tocada.modulo),
-            onCerrar = { actividadNoDisponible = null }
+            onCerrar = viewModel::onCerrarNoDisponible
         )
     }
 }

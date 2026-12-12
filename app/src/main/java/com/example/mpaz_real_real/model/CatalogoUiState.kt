@@ -128,6 +128,39 @@ data class CatalogoUiState(
     val asignacionRevisada: Asignacion?
         get() = asistente.asignaciones.firstOrNull { it.codigoTemporal == asistente.codigoAsignacionRevision }
 
+    val resultadoRevisado: ResultadoAsignacion?
+        get() {
+            val asignacion = asignacionRevisada ?: return null
+            val preguntasAsignadas = preguntasDe(asignacion.actividadCodigo)
+            var aciertos = 0
+            var errores = 0
+            var noRespondidas = 0
+            var intentosUsados = 0
+            asistente.respuestasDe(asignacion.codigoTemporal).forEach { respuesta ->
+                if (respuesta.cantidadIntentos > intentosUsados) intentosUsados = respuesta.cantidadIntentos
+                val indice = respuesta.numeroPregunta - 1
+                if (indice in 0..preguntasAsignadas.size - 1) {
+                    if (respuesta.alternativaElegida == -1) {
+                        noRespondidas = noRespondidas + 1
+                    } else if (esRespuestaCorrecta(respuesta, preguntasAsignadas[indice])) {
+                        aciertos = aciertos + 1
+                    } else {
+                        errores = errores + 1
+                    }
+                }
+            }
+            return ResultadoAsignacion(
+                aciertos = aciertos,
+                errores = errores,
+                noRespondidas = noRespondidas,
+                intentosUsados = intentosUsados,
+                terminada = asignacion.estado == "finalizada" || !asignacion.intentoAbierto
+            )
+        }
+
+    val actividadNoDisponible: Actividad?
+        get() = actividades.firstOrNull { it.codigo == asistente.codigoNoDisponible }
+
     fun actividadPorCodigo(codigo: String): Actividad? =
         actividades.firstOrNull { it.codigo == codigo }
 
@@ -136,4 +169,7 @@ data class CatalogoUiState(
 
     fun preguntasDe(codigo: String): List<Pregunta> =
         preguntas.filter { it.actividadCodigo == codigo }
+
+    fun esRespuestaCorrecta(respuesta: RespuestaEntregada, pregunta: Pregunta): Boolean =
+        respuesta.alternativaElegida == pregunta.correcta
 }

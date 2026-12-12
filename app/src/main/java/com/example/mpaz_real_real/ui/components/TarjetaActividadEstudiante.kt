@@ -19,11 +19,11 @@ import com.example.mpaz_real_real.ui.utils.colorFondo
 fun TarjetaActividadEstudiante(
     actividad: Actividad,
     intentosUsados: Int,
+    quedan: Boolean,
     botonAncho: Boolean,
     onEntrar: () -> Unit
 ) {
     val permitidos = actividad.intentosPermitidos ?: 0
-    val quedan = intentosUsados < permitidos
     val informacion: @Composable () -> Unit = {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PildoraEstudiante(texto = actividad.modulo)
@@ -36,8 +36,8 @@ fun TarjetaActividadEstudiante(
         )
         Text(
             text = "Intentos: $intentosUsados de $permitidos  " +
-                "●".repeat(intentosUsados.coerceAtMost(permitidos)) +
-                "○".repeat((permitidos - intentosUsados).coerceAtLeast(0)),
+                    "●".repeat(intentosUsados.coerceAtMost(permitidos)) +
+                    "○".repeat((permitidos - intentosUsados).coerceAtLeast(0)),
             style = estiloTextoEstudiante(),
             fontWeight = FontWeight.Bold
         )

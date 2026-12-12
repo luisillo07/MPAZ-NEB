@@ -521,8 +521,17 @@ open class CatalogoViewModel(
         }
     }
 
-    fun onSeleccionarActividad(actividad: Actividad) {
+    fun onSeleccionarActividad(actividad: Actividad): Boolean {
+        if (actividad.estado != "disponible") {
+            actualizarAsistente { it.copy(codigoNoDisponible = actividad.codigo) }
+            return false
+        }
         actualizarAsistente { it.copy(formulario = AsignarFormUiState(actividadCodigo = actividad.codigo)) }
+        return true
+    }
+
+    fun onCerrarNoDisponible() {
+        actualizarAsistente { it.copy(codigoNoDisponible = null) }
     }
 
     fun onAsignarEstudianteChange(valor: String) {

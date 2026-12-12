@@ -89,7 +89,7 @@ fun InstruccionesScreen(
                 modifier = modificador
             )
             DatoEstudiante(
-                valor = "${((actividad.intentosPermitidos ?: 0) - estado.intentosUsados).coerceAtLeast(0)}",
+                valor = "${estado.intentosRestantes}",
                 titulo = "te quedan",
                 modifier = modificador
             )

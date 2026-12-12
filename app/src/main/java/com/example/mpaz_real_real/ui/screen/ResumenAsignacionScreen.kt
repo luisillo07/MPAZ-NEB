@@ -44,34 +44,18 @@ fun ResumenAsignacionScreen(
     val estado by viewModel.state.collectAsState()
     val asistente = estado.asistente
     val asignacion = estado.asignacionRevisada
+    val resultado = estado.resultadoRevisado
 
     val medidas = obtenerMedidasAsistente()
 
-    if (asignacion != null) {
+    if (asignacion != null && resultado != null) {
         val actividad = estado.actividadPorCodigo(asignacion.actividadCodigo)
         val preguntas = estado.preguntasDe(asignacion.actividadCodigo)
         val respuestas = asistente.respuestasDe(asignacion.codigoTemporal)
         val etiqueta = if (actividad?.modulo == "Matemática") "Ejercicio" else "Pregunta"
         val cursoDificultad = if (actividad != null) "${actividad.curso} · ${actividad.dificultad}" else ""
 
-        val terminada = asignacion.estado == "finalizada" || !asignacion.intentoAbierto
-        var aciertos = 0
-        var errores = 0
-        var noRespondidas = 0
-        var intentosUsados = 0
-        respuestas.forEach { respuesta ->
-            if (respuesta.cantidadIntentos > intentosUsados) intentosUsados = respuesta.cantidadIntentos
-            val indice = respuesta.numeroPregunta - 1
-            if (indice in 0..preguntas.size - 1) {
-                if (respuesta.alternativaElegida == -1) {
-                    noRespondidas = noRespondidas + 1
-                } else if (respuesta.alternativaElegida == preguntas[indice].correcta) {
-                    aciertos = aciertos + 1
-                } else {
-                    errores = errores + 1
-                }
-            }
-        }
+        val terminada = resultado.terminada
 
         Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
             Column(
@@ -144,7 +128,7 @@ fun ResumenAsignacionScreen(
                                         enunciado = pregunta.enunciado,
                                         elegida = elegida,
                                         intentos = respuesta.cantidadIntentos,
-                                        correcta = respuesta.alternativaElegida == pregunta.correcta,
+                                        correcta = estado.esRespuestaCorrecta(respuesta, pregunta),
                                         respuestaCorrecta = textoCorrecta,
                                         respondida = respondida
                                     )
@@ -153,16 +137,16 @@ fun ResumenAsignacionScreen(
 
                             TituloDeSeccion("Resultados")
                             TarjetasDeResultados(
-                                aciertos = aciertos,
-                                errores = if (terminada) errores + noRespondidas else errores,
-                                intentos = intentosUsados,
+                                aciertos = resultado.aciertos,
+                                errores = resultado.erroresMostrados,
+                                intentos = resultado.intentosUsados,
                                 separacion = medidas.separacion
                             )
                             Text(
                                 text = if (terminada) {
-                                    "No respondidas (incluidas en errores): $noRespondidas"
+                                    "No respondidas (incluidas en errores): ${resultado.noRespondidas}"
                                 } else {
-                                    "Aún sin responder: $noRespondidas"
+                                    "Aún sin responder: ${resultado.noRespondidas}"
                                 },
                                 style = MaterialTheme.typography.bodyMedium
                             )

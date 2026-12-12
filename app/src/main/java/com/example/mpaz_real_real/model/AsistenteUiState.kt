@@ -19,7 +19,8 @@ data class AsistenteUiState(
     val codigoAsignado: String? = null,
     val mensajeError: String? = null,
     val observacion: String = "",
-    val errorObservacion: String? = null
+    val errorObservacion: String? = null,
+    val codigoNoDisponible: String? = null
 ) {
     val asignacionesVisibles: List<Asignacion>
         get() = if (filtroEstado.isEmpty()) {
@@ -28,11 +29,31 @@ data class AsistenteUiState(
             asignaciones.filter { it.estado == filtroEstado }
         }
 
+    val pendientes: Int
+        get() = asignaciones.count { it.estado == "pendiente" }
+
+    val enDesarrollo: Int
+        get() = asignaciones.count { it.estado == "en desarrollo" }
+
+    val finalizadas: Int
+        get() = asignaciones.count { it.estado == "finalizada" }
+
     fun nombreEstudiante(codigo: String): String =
         estudiantes.firstOrNull { it.codigo == codigo }?.nombre ?: codigo
 
     fun respuestasDe(codigoTemporal: String): List<RespuestaEntregada> =
         respuestas.filter { it.codigoTemporal == codigoTemporal }
+}
+
+data class ResultadoAsignacion(
+    val aciertos: Int,
+    val errores: Int,
+    val noRespondidas: Int,
+    val intentosUsados: Int,
+    val terminada: Boolean
+) {
+    val erroresMostrados: Int
+        get() = if (terminada) errores + noRespondidas else errores
 }
 
 data class AsignarFormUiState(

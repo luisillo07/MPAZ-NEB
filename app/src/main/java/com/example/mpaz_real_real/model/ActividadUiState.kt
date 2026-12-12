@@ -15,6 +15,7 @@ data class ActividadUiState(
     val pantallazoPregunta: Uri? = null,
     val resumenGuardado: Boolean = false,
     val errorResumen: String? = null,
+    val errorEnvio: String? = null,
     val mensajePokemon: String? = null,
     val imagenPokemon: String? = null,
     val usuarioEstudiante: String = "",
@@ -29,18 +30,43 @@ data class ActividadUiState(
     val esUltimaRetroalimentacion: Boolean
         get() = indiceRetroalimentacion == respuestas.size - 1
 
+    val intentosRestantes: Int
+        get() {
+            val restantes = (actividad?.intentosPermitidos ?: 0) - intentosUsados
+            return if (restantes < 0) 0 else restantes
+        }
+
     val quedanIntentos: Boolean
-        get() = intentosUsados < (actividad?.intentosPermitidos ?: 0)
+        get() = intentosRestantes > 0
 
     val respondidas: Int
         get() = respuestas.count { it != null }
 
+    val resultadosPorPregunta: List<Boolean?>
+        get() = preguntas.mapIndexed { posicion, pregunta ->
+            respuestas.getOrNull(posicion)?.let { elegida -> elegida == pregunta.correcta }
+        }
+
+    val aciertos: Int
+        get() = resultadosPorPregunta.count { it == true }
+
+    val errores: Int
+        get() = resultadosPorPregunta.count { it == false }
+
+    val sinResponder: Int
+        get() = resultadosPorPregunta.count { it == null }
+
+    fun esCorrecta(indice: Int): Boolean = resultadosPorPregunta.getOrNull(indice) == true
+
     val porHacer: Int
-        get() = misActividades.count { it.intentosUsados < (it.actividad.intentosPermitidos ?: 0) }
+        get() = misActividades.count { it.quedanIntentos }
 }
 
 data class ActividadAsignada(
     val asignacion: Asignacion,
     val actividad: Actividad,
     val intentosUsados: Int
-)
+) {
+    val quedanIntentos: Boolean
+        get() = intentosUsados < (actividad.intentosPermitidos ?: 0)
+}

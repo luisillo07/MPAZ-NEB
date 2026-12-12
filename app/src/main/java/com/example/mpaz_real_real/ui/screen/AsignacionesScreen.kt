@@ -73,11 +73,6 @@ fun AsignacionesScreen(
         viewModel.recargarAsistente()
     }
 
-    val total = asistente.asignaciones.size
-    val pendientes = asistente.asignaciones.count { it.estado == "pendiente" }
-    val enDesarrollo = asistente.asignaciones.count { it.estado == "en desarrollo" }
-    val finalizadas = asistente.asignaciones.count { it.estado == "finalizada" }
-
     val onAsignarActividad = {
         viewModel.reiniciarFiltrosAsistente()
         navController.navigate(Screen.SeleccionarActividad.route)
@@ -112,10 +107,10 @@ fun AsignacionesScreen(
 
                 item {
                     ResumenDeActividades(
-                        total = total,
-                        pendientes = pendientes,
-                        enDesarrollo = enDesarrollo,
-                        finalizadas = finalizadas,
+                        total = asistente.asignaciones.size,
+                        pendientes = asistente.pendientes,
+                        enDesarrollo = asistente.enDesarrollo,
+                        finalizadas = asistente.finalizadas,
                         separacion = medidas.separacion,
                         filtroEstado = asistente.filtroEstado,
                         onFiltroEstadoClick = viewModel::onFiltroEstadoClick

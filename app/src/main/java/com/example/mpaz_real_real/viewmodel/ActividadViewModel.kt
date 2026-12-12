@@ -205,33 +205,38 @@ open class ActividadViewModel(
             estado = if (terminada) "finalizada" else "en desarrollo",
             intentoAbierto = false
         )
-        viewModelScope.launch{
-            resultadoDao.insertar(
-                ResultadoEntity(
-                    id = UUID.randomUUID().toString(),
-                    codigoActividad = actividad.codigo,
-                    codigoTemporal = asignacion.codigoTemporal,
-                    respuestas = actual.respuestas.toString(),
-                    aciertos = (0 until actual.respuestas.size).count{esCorrecta(actual,it)},
-                    errores = (0 until actual.respuestas.size).count{actual.respuestas[it] != null && !esCorrecta(actual,it)},
-                    noRespondidas = actual.respuestas.count{it == null},
-                    totalPreguntas = actual.respuestas.size,
-                    fecha = System.currentTimeMillis()
-                )
-            )
-            asignacionDao.borrarRespuestasDe(asignacion.codigoTemporal)
-            actual.respuestas.forEachIndexed { indice, respuesta ->
-                asignacionDao.insertarRespuesta(
-                    RespuestaEntregada(
+        viewModelScope.launch {
+            try {
+                resultadoDao.insertar(
+                    ResultadoEntity(
                         id = UUID.randomUUID().toString(),
+                        codigoActividad = actividad.codigo,
                         codigoTemporal = asignacion.codigoTemporal,
-                        numeroPregunta = indice + 1,
-                        alternativaElegida = respuesta ?: -1,
-                        cantidadIntentos = usados
+                        respuestas = actual.respuestas.toString(),
+                        aciertos = actual.aciertos,
+                        errores = actual.errores,
+                        noRespondidas = actual.sinResponder,
+                        totalPreguntas = actual.respuestas.size,
+                        fecha = System.currentTimeMillis()
                     )
                 )
+                asignacionDao.borrarRespuestasDe(asignacion.codigoTemporal)
+                actual.respuestas.forEachIndexed { indice, respuesta ->
+                    asignacionDao.insertarRespuesta(
+                        RespuestaEntregada(
+                            id = UUID.randomUUID().toString(),
+                            codigoTemporal = asignacion.codigoTemporal,
+                            numeroPregunta = indice + 1,
+                            alternativaElegida = respuesta ?: -1,
+                            cantidadIntentos = usados
+                        )
+                    )
+                }
+                asignacionDao.actualizarAsignacion(actualizada)
+            } catch (e: Exception) {
+                println("Error al guardar el intento: ${e.localizedMessage}")
+                _estado.update { it.copy(errorEnvio = "No pudimos guardar tu intento. Avísale a tu profesora.") }
             }
-            asignacionDao.actualizarAsignacion(actualizada)
         }
         _estado.update{
             it.copy(
@@ -287,7 +292,8 @@ open class ActividadViewModel(
                 indiceRetroalimentacion = 0,
                 pantallazoPregunta = null,
                 resumenGuardado = false,
-                errorResumen = null
+                errorResumen = null,
+                errorEnvio = null
             )
         }
     }
@@ -321,21 +327,15 @@ open class ActividadViewModel(
     private fun textoResumen(): String {
         val actual = _estado.value
         val actividad = actual.actividad ?: return ""
-        val aciertos = (0 until actual.respuestas.size).count { esCorrecta(actual, it) }
         return "MPAZ NEB - resumen del intento (datos ficticios)\n" +
                 "Actividad: ${actividad.nombre} (${actividad.modulo}, ${actividad.curso})\n" +
-                "Aciertos: $aciertos de ${actual.respuestas.size}\n" +
+                "Aciertos: ${actual.aciertos} de ${actual.respuestas.size}\n" +
                 "Intentos usados: ${actual.intentosUsados} de ${actividad.intentosPermitidos}\n"
-    }
-
-
-    private fun esCorrecta(estado: ActividadUiState, indice: Int): Boolean {
-        return estado.respuestas[indice] == estado.preguntas[indice].correcta
     }
 
     private fun armarMensaje(estado: ActividadUiState, indice: Int): String {
         val pregunta = estado.preguntas[indice]
-        val inicio = if (esCorrecta(estado, indice)) "¡Muy bien!" else "¡Casi! Revisemos juntos."
+        val inicio = if (estado.esCorrecta(indice)) "¡Muy bien!" else "¡Casi! Revisemos juntos."
         return "$inicio ${pregunta.retroalimentacion}"
     }
 }

@@ -116,6 +116,7 @@ fun MisActividadesScreen(
             TarjetaActividadEstudiante(
                 actividad = asignada.actividad,
                 intentosUsados = asignada.intentosUsados,
+                quedan = asignada.quedanIntentos,
                 botonAncho = medidas.expandida,
                 onEntrar = { viewModel.onElegirAsignacion(asignada.asignacion.codigoTemporal, sesion.usuarioSesion) }
             )

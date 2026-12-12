@@ -67,6 +67,7 @@ fun RetroalimentacionScreen(
     } else {
         val pregunta = estado.preguntas[estado.indiceRetroalimentacion]
         val respuesta = estado.respuestas.getOrNull(estado.indiceRetroalimentacion)
+        val acierto = estado.esCorrecta(estado.indiceRetroalimentacion)
         val onVolver: () -> Unit = {
             navController.navigate(Screen.MisActividades.route) {
                 popUpTo(Screen.MisActividades.route) { inclusive = true }
@@ -91,7 +92,7 @@ fun RetroalimentacionScreen(
                     if (respuesta == null) {
                         PildoraEstudiante(texto = "Sin responder")
                     } else {
-                        EtiquetaResultadoEstudiante(correcta = respuesta == pregunta.correcta)
+                        EtiquetaResultadoEstudiante(correcta = acierto)
                     }
                 }
                 Text(
@@ -103,10 +104,10 @@ fun RetroalimentacionScreen(
                     FilaRespuestaEstudiante(
                         etiqueta = "Tu respuesta",
                         respuesta = textoAlternativa(respuesta),
-                        acierto = respuesta == pregunta.correcta
+                        acierto = acierto
                     )
                 }
-                if (respuesta != pregunta.correcta && pregunta.correcta in alternativas.indices) {
+                if (!acierto && pregunta.correcta in alternativas.indices) {
                     FilaRespuestaEstudiante(
                         etiqueta = "Respuesta correcta",
                         respuesta = textoAlternativa(pregunta.correcta),
@@ -192,6 +193,9 @@ fun RetroalimentacionScreen(
                         etiqueta = "Retroalimentación",
                         color = colorCabecera(actividad.modulo)
                     )
+                    estado.errorEnvio?.let { mensaje ->
+                        MensajeError(texto = mensaje)
+                    }
                     if (estado.esUltimaRetroalimentacion && medidas.expandida) {
                         Row(horizontalArrangement = Arrangement.spacedBy(medidas.separacion)) {
                             Column(modifier = Modifier.weight(1f)) { tarjetaPregunta() }
