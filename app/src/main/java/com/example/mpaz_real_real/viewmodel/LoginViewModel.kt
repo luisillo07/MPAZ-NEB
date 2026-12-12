@@ -21,6 +21,7 @@ import com.example.mpaz_real_real.repository.UsuarioRepository
 import com.example.mpaz_real_real.repository.SolicitudRepository
 import retrofit2.HttpException
 import com.example.mpaz_real_real.data.model.SolicitudResponse
+import com.example.mpaz_real_real.model.RegistroUiState
 
 open class LoginViewModel(
     application: Application
@@ -99,6 +100,7 @@ open class LoginViewModel(
         val estadoActual = _state.value
 
         viewModelScope.launch {
+            var mensajeError = "Usuario o contraseña incorrectos"
             val usuarioEncontrado = try {
                 val respuesta = usuarioRepository.ingresar(estadoActual.usuario, estadoActual.contrasenia)
                 val usuarioApi = UsuarioEntity(
@@ -109,14 +111,19 @@ open class LoginViewModel(
                 usuarioDao.insertar(usuarioApi)
                 usuarioApi
             } catch (e: HttpException) {
-                if (e.code() == 404) {
-                    null
-                } else {
-                    println("El servidor respondió con error ${e.code()}, se revisa Room")
-                    usuarioDao.buscar(
-                        usuario = estadoActual.usuario,
-                        contrasenia = estadoActual.contrasenia
-                    )
+                when (e.code()) {
+                    404 -> null
+                    409 -> {
+                        mensajeError = "Tu cuenta espera la aprobación del administrador"
+                        null
+                    }
+                    else -> {
+                        println("El servidor respondió con error ${e.code()}, se revisa Room")
+                        usuarioDao.buscar(
+                            usuario = estadoActual.usuario,
+                            contrasenia = estadoActual.contrasenia
+                        )
+                    }
                 }
             } catch (e: Exception) {
                 println("Sin conexión con la API, se revisa Room: ${e.localizedMessage}")
@@ -130,7 +137,7 @@ open class LoginViewModel(
                 _state.update {
                     it.copy(
                         errores = it.errores.copy(
-                            contrasenia = "Usuario o contraseña incorrectos",
+                            contrasenia = mensajeError,
                             usuarioIncorrecto = true
                         ),
                         ingresoCorrecto = false
@@ -249,6 +256,137 @@ open class LoginViewModel(
 
     fun cerrarAvisoSolicitud() {
         _state.update { it.copy(solicitudEnviada = false) }
+    }
+
+    fun abrirRegistro() {
+        _state.update { it.copy(registro = RegistroUiState()) }
+    }
+
+    fun cerrarRegistro() {
+        _state.update { it.copy(registro = null) }
+    }
+
+    fun registroUsuarioChanged(usuario: String) {
+        _state.update {
+            it.copy(registro = it.registro?.copy(usuario = usuario, errorUsuario = null, errorServidor = null))
+        }
+    }
+
+    fun registroAliasChanged(alias: String) {
+        _state.update {
+            it.copy(registro = it.registro?.copy(alias = alias, errorAlias = null, errorServidor = null))
+        }
+    }
+
+    fun registroContraseniaChanged(contrasenia: String) {
+        _state.update {
+            it.copy(registro = it.registro?.copy(contrasenia = contrasenia, errorContrasenia = null, errorServidor = null))
+        }
+    }
+
+    fun registroRepetirChanged(repetir: String) {
+        _state.update {
+            it.copy(registro = it.registro?.copy(repetirContrasenia = repetir, errorRepetir = null, errorServidor = null))
+        }
+    }
+
+    fun registroNombreChanged(nombre: String) {
+        _state.update {
+            it.copy(registro = it.registro?.copy(nombre = nombre, errorNombre = null, errorCurso = null, errorServidor = null))
+        }
+    }
+
+    fun registroCursoChanged(curso: String) {
+        _state.update {
+            it.copy(registro = it.registro?.copy(curso = curso, errorNombre = null, errorCurso = null, errorServidor = null))
+        }
+    }
+
+    fun validarRegistro(): Boolean {
+        val registro = _state.value.registro ?: return false
+
+        val errorUsuario = when {
+            registro.usuario.isBlank() -> "Ingresa un usuario"
+            registro.usuario.contains(" ") -> "El usuario no puede tener espacios"
+            registro.usuario.length < 4 -> "Debe tener al menos 4 caracteres"
+            else -> null
+        }
+
+        val errorAlias = if (registro.alias.isBlank()) "Ingresa cómo quieres que te llamen" else null
+
+        val errorContrasenia = when {
+            registro.contrasenia.isBlank() -> "Ingresa una contraseña"
+            registro.contrasenia.length < 4 -> "Debe tener al menos 4 caracteres"
+            else -> null
+        }
+
+        val errorRepetir = when {
+            registro.repetirContrasenia.isBlank() -> "Repite la contraseña"
+            registro.repetirContrasenia != registro.contrasenia -> "Las contraseñas no coinciden"
+            else -> null
+        }
+
+        val errorNombre = if (registro.nombre.isBlank() && registro.curso.isNotBlank()) "Escribe tu nombre o elige «Sin curso»" else null
+
+        val errorCurso = if (registro.curso.isBlank() && registro.nombre.isNotBlank()) "Elige tu curso o borra el nombre" else null
+
+        _state.update {
+            it.copy(
+                registro = registro.copy(
+                    errorUsuario = errorUsuario,
+                    errorAlias = errorAlias,
+                    errorContrasenia = errorContrasenia,
+                    errorRepetir = errorRepetir,
+                    errorNombre = errorNombre,
+                    errorCurso = errorCurso
+                )
+            )
+        }
+
+        return errorUsuario == null && errorAlias == null && errorContrasenia == null && errorRepetir == null &&
+                errorNombre == null && errorCurso == null
+    }
+
+    fun enviarRegistro() {
+        if (!validarRegistro()) return
+
+        val registro = _state.value.registro ?: return
+
+        viewModelScope.launch {
+            try {
+                val nombre = if (registro.nombre.isBlank()) null else registro.nombre.trim()
+                val curso = if (registro.curso.isBlank()) null else registro.curso
+                solicitudRepository.crearCuenta(registro.usuario, registro.contrasenia, registro.alias.trim(), nombre, curso)
+                _state.update { it.copy(registro = null, cuentaSolicitada = true) }
+            } catch (e: HttpException) {
+                if (e.code() == 409) {
+                    _state.update {
+                        it.copy(registro = it.registro?.copy(errorUsuario = "Ese usuario ya existe"))
+                    }
+                } else {
+                    _state.update {
+                        it.copy(
+                            registro = it.registro?.copy(
+                                errorServidor = "El servidor tuvo un problema (error ${e.code()}). Inténtalo de nuevo."
+                            )
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                println("Error al pedir la cuenta: ${e.localizedMessage}")
+                _state.update {
+                    it.copy(
+                        registro = it.registro?.copy(
+                            errorServidor = "No hay conexión con el servidor. Inténtalo de nuevo."
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun cerrarAvisoCuenta() {
+        _state.update { it.copy(cuentaSolicitada = false) }
     }
 
     fun cargarSolicitudes() {

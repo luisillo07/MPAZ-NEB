@@ -9,5 +9,7 @@ data class LoginUiState(
     val ingresoCorrecto: Boolean = false,
     val recuperar: RecuperarUiState? = null,
     val solicitudEnviada: Boolean = false,
+    val registro: RegistroUiState? = null,
+    val cuentaSolicitada: Boolean = false,
     val administrador: AdministradorUiState = AdministradorUiState()
 )

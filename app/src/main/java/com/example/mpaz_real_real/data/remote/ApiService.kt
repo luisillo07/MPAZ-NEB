@@ -14,6 +14,8 @@ import com.example.mpaz_real_real.data.model.LoginRequest
 import com.example.mpaz_real_real.data.model.SolicitudRequest
 import com.example.mpaz_real_real.data.model.SolicitudResponse
 import com.example.mpaz_real_real.data.model.UsuarioResponse
+import com.example.mpaz_real_real.data.model.SolicitudCuentaRequest
+import com.example.mpaz_real_real.data.model.SolicitudCuentaResponse
 
 interface ApiService {
     @GET("/api/actividad")
@@ -54,4 +56,7 @@ interface ApiService {
 
     @PUT("/api/solicitud/{id}/rechazar")
     suspend fun rechazarSolicitud(@Path("id") id: Int): SolicitudResponse
+
+    @POST("/api/cuenta")
+    suspend fun crearCuenta(@Body solicitud: SolicitudCuentaRequest): SolicitudCuentaResponse
 }

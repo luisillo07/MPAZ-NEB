@@ -63,6 +63,11 @@ import com.example.mpaz_real_real.ui.components.DialogoAviso
 import com.example.mpaz_real_real.ui.components.DialogoRecuperarContrasenia
 import com.example.mpaz_real_real.ui.utils.colorFondoEstado
 import com.example.mpaz_real_real.ui.utils.colorTextoEstado
+import com.example.mpaz_real_real.ui.components.DialogoCrearCuenta
+import androidx.compose.foundation.clickable
+import com.example.mpaz_real_real.ui.theme.BotonLoginSuave
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.text.style.TextAlign
 
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
@@ -95,7 +100,8 @@ fun LoginScreen(
         onUsuarioChange = viewModel::usuarioChanged,
         onContraseniaChange = viewModel::contraseniaChanged,
         onIngresar = viewModel::ingresar,
-        onOlvidaste = viewModel::abrirRecuperar
+        onOlvidaste = viewModel::abrirRecuperar,
+        onCrearCuenta = viewModel::abrirRegistro
     )
 
     val recuperar = estado.recuperar
@@ -120,6 +126,33 @@ fun LoginScreen(
             colorEtiqueta = colorTextoEstado("finalizada")
         )
     }
+
+    val registro = estado.registro
+    if (registro != null) {
+        DialogoCrearCuenta(
+            registro = registro,
+            onUsuarioChange = viewModel::registroUsuarioChanged,
+            onAliasChange = viewModel::registroAliasChanged,
+            onContraseniaChange = viewModel::registroContraseniaChanged,
+            onRepetirChange = viewModel::registroRepetirChanged,
+            onNombreChange = viewModel::registroNombreChanged,
+            onCursoChange = viewModel::registroCursoChanged,
+            onEnviar = viewModel::enviarRegistro,
+            onCancelar = viewModel::cerrarRegistro,
+            horizontal = horizontal
+        )
+    }
+
+    if (estado.cuentaSolicitada) {
+        DialogoAviso(
+            titulo = "Solicitud enviada",
+            mensaje = "El administrador debe aceptar tu cuenta y asignarte un rol. Podrás ingresar cuando la acepte.",
+            fondo = colorFondoEstado("finalizada"),
+            onCerrar = viewModel::cerrarAvisoCuenta,
+            etiqueta = "Listo",
+            colorEtiqueta = colorTextoEstado("finalizada")
+        )
+    }
 }
 
 @Composable
@@ -129,7 +162,8 @@ fun LoginContenido(
     onUsuarioChange: (String) -> Unit,
     onContraseniaChange: (String) -> Unit,
     onIngresar: () -> Unit,
-    onOlvidaste: () -> Unit
+    onOlvidaste: () -> Unit,
+    onCrearCuenta: () -> Unit
 ) {
     Scaffold { innerPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
@@ -153,10 +187,12 @@ fun LoginContenido(
             ) {
                 TarjetaLogin(
                     estado = estado,
+                    horizontal = horizontal,
                     onUsuarioChange = onUsuarioChange,
                     onContraseniaChange = onContraseniaChange,
                     onIngresar = onIngresar,
-                    onOlvidaste = onOlvidaste
+                    onOlvidaste = onOlvidaste,
+                    onCrearCuenta = onCrearCuenta
                 )
             }
         }
@@ -166,23 +202,28 @@ fun LoginContenido(
 @Composable
 private fun TarjetaLogin(
     estado: LoginUiState,
+    horizontal: Boolean,
     onUsuarioChange: (String) -> Unit,
     onContraseniaChange: (String) -> Unit,
     onIngresar: () -> Unit,
-    onOlvidaste: () -> Unit
+    onOlvidaste: () -> Unit,
+    onCrearCuenta: () -> Unit
 ) {
     val forma = RoundedCornerShape(32.dp)
+    val anchoTarjeta = if (horizontal) 400.dp else 280.dp
+    val altoCabecera = if (horizontal) 90.dp else 120.dp
+    val tamanioLogo = if (horizontal) 72.dp else 96.dp
 
     Column(
         modifier = Modifier
-            .width(280.dp)
+            .width(anchoTarjeta)
             .clip(forma)
             .border(width = 2.dp, color = Color.Black, shape = forma)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(120.dp)
+                .height(altoCabecera)
                 .background(Beige),
             contentAlignment = Alignment.Center
         ) {
@@ -192,7 +233,7 @@ private fun TarjetaLogin(
                 contentDescription = "Logo de la Escuela Escritora Marcela Paz",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .size(96.dp)
+                    .size(tamanioLogo)
                     .clip(formaLogo)
                     .background(FondoLogin)
                     .border(width = 2.dp, color = Color.Black, shape = formaLogo)
@@ -252,13 +293,65 @@ private fun TarjetaLogin(
                 )
             }
 
-            TextButton(
-                onClick = onOlvidaste,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(text = "¿Olvidaste tu contraseña?")
+            if (horizontal) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    BotonOlvidaste(onClick = onOlvidaste, modifier = Modifier.weight(1f))
+                    BotonCrearCuenta(onClick = onCrearCuenta, modifier = Modifier.weight(1f))
+                }
+            } else {
+                BotonOlvidaste(onClick = onOlvidaste, modifier = Modifier.fillMaxWidth())
+                BotonCrearCuenta(
+                    onClick = onCrearCuenta,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .fillMaxWidth(0.5f)
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun BotonOlvidaste(
+    onClick: () -> Unit,
+    modifier: Modifier
+) {
+    TextButton(
+        onClick = onClick,
+        modifier = modifier
+    ) {
+        Text(
+            text = "¿Olvidaste tu contraseña?",
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun BotonCrearCuenta(
+    onClick: () -> Unit,
+    modifier: Modifier
+) {
+    val forma = RoundedCornerShape(50)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .height(48.dp)
+            .clip(forma)
+            .background(BotonLoginSuave)
+            .border(width = 1.dp, color = Color.Black, shape = forma)
+            .clickable(onClick = onClick)
+    ) {
+        Text(
+            text = "Crear cuenta",
+            color = Color.Black,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 
@@ -305,7 +398,8 @@ fun LoginContenidoPreview() {
             onUsuarioChange = {},
             onContraseniaChange = {},
             onIngresar = {},
-            onOlvidaste = {}
+            onOlvidaste = {},
+            onCrearCuenta = {}
         )
     }
 }
@@ -324,7 +418,8 @@ fun LoginContenidoConErrorPreview() {
             onUsuarioChange = {},
             onContraseniaChange = {},
             onIngresar = {},
-            onOlvidaste = {}
+            onOlvidaste = {},
+            onCrearCuenta = {}
         )
     }
 }
@@ -339,7 +434,8 @@ fun LoginContenidoHorizontalPreview() {
             onUsuarioChange = {},
             onContraseniaChange = {},
             onIngresar = {},
-            onOlvidaste = {}
+            onOlvidaste = {},
+            onCrearCuenta = {}
         )
     }
 }

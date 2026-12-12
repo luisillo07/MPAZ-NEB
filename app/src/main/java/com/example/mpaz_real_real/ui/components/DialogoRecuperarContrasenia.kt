@@ -79,12 +79,13 @@ fun DialogoRecuperarContrasenia(
 }
 
 @Composable
-private fun CampoRecuperar(
+fun CampoRecuperar(
     valor: String,
     onCambio: (String) -> Unit,
     etiqueta: String,
     icono: ImageVector,
-    error: String?
+    error: String?,
+    ayuda: String? = null
 ) {
     OutlinedTextField(
         value = valor,
@@ -97,7 +98,7 @@ private fun CampoRecuperar(
             null
         },
         isError = error != null,
-        supportingText = error?.let { mensaje ->
+        supportingText = (error ?: ayuda)?.let { mensaje ->
             { Text(text = mensaje) }
         },
         singleLine = true,
