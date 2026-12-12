@@ -68,6 +68,13 @@ import androidx.compose.foundation.clickable
 import com.example.mpaz_real_real.ui.theme.BotonLoginSuave
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.text.style.TextAlign
+import com.example.mpaz_real_real.ui.components.FondoMateriasLogin
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
@@ -167,14 +174,7 @@ fun LoginContenido(
 ) {
     Scaffold { innerPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
-            Image(
-                painter = painterResource(
-                    id = if (horizontal) R.drawable.fondo_login_horizontal else R.drawable.fondo_login_vertical
-                ),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
+            FondoMateriasLogin()
 
             Column(
                 modifier = Modifier
@@ -271,7 +271,8 @@ private fun TarjetaLogin(
                 indicador = "Contraseña",
                 icono = Icons.Default.Lock,
                 error = estado.errores.contrasenia,
-                imeAction = ImeAction.Done
+                imeAction = ImeAction.Done,
+                esContrasenia = true
             )
 
             Button(
@@ -363,8 +364,12 @@ private fun CampoLoginPildora(
     icono: ImageVector,
     error: String?,
     imeAction: ImeAction,
-    marcarError: Boolean = false
+    marcarError: Boolean = false,
+    esContrasenia: Boolean = false
 ) {
+    var contraseniaVisible by remember { mutableStateOf(false) }
+    val conError = error != null || marcarError
+
     OutlinedTextField(
         value = valor,
         onValueChange = onCambio,
@@ -372,12 +377,33 @@ private fun CampoLoginPildora(
         leadingIcon = {
             Icon(imageVector = icono, contentDescription = null)
         },
-        trailingIcon = if (error != null || marcarError) {
-            { Icon(imageVector = Icons.Default.Warning, contentDescription = "Error") }
+        trailingIcon = if (conError || esContrasenia) {
+            {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (conError) {
+                        Icon(imageVector = Icons.Default.Warning, contentDescription = "Error")
+                    }
+                    if (esContrasenia) {
+                        IconButton(onClick = { contraseniaVisible = !contraseniaVisible }) {
+                            Icon(
+                                painter = painterResource(
+                                    id = if (contraseniaVisible) R.drawable.ic_ojo_abierto else R.drawable.ic_ojo_tachado
+                                ),
+                                contentDescription = if (contraseniaVisible) "Ocultar contraseña" else "Mostrar contraseña"
+                            )
+                        }
+                    }
+                }
+            }
         } else {
             null
         },
-        isError = error != null || marcarError,
+        visualTransformation = if (esContrasenia && !contraseniaVisible) {
+            PasswordVisualTransformation()
+        } else {
+            VisualTransformation.None
+        },
+        isError = conError,
         supportingText = error?.let { mensaje ->
             { Text(text = mensaje, color = MaterialTheme.colorScheme.error) }
         },
