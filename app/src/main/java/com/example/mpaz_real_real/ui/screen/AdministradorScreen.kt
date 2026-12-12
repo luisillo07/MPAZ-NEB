@@ -61,6 +61,7 @@ import com.example.mpaz_real_real.viewmodel.LoginViewModel
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.example.mpaz_real_real.data.model.SolicitudCuentaResponse
 import com.example.mpaz_real_real.ui.components.CampoDesplegable
+import com.example.mpaz_real_real.ui.components.BotonPerfil
 
 @Composable
 fun AdministradorScreen(
@@ -99,7 +100,8 @@ fun AdministradorScreen(
             viewModel.cargarSolicitudes()
             viewModel.cargarCuentas()
         },
-        onSalir = { confirmarSalida = true }
+        onSalir = { confirmarSalida = true },
+        onPerfil = { navController.navigate(Screen.MiPerfil.route) }
     )
 
     val cuentaAceptar = cuentaPorAceptar
@@ -202,7 +204,8 @@ fun AdministradorContenido(
     onAceptarCuenta: (SolicitudCuentaResponse) -> Unit,
     onRechazarCuenta: (SolicitudCuentaResponse) -> Unit,
     onActualizar: () -> Unit,
-    onSalir: () -> Unit
+    onSalir: () -> Unit,
+    onPerfil: () -> Unit
 ) {
     val margen = if (expandida) 40.dp else 16.dp
     val total = estado.solicitudes.size
@@ -216,7 +219,8 @@ fun AdministradorContenido(
             EncabezadoAdministrador(
                 titulo = "Solicitudes",
                 margen = margen,
-                onSalir = onSalir
+                onSalir = onSalir,
+                onPerfil = onPerfil
             )
 
             LazyColumn(
@@ -335,7 +339,8 @@ private fun TituloSeccion(titulo: String, total: Int) {
 private fun EncabezadoAdministrador(
     titulo: String,
     margen: Dp,
-    onSalir: () -> Unit
+    onSalir: () -> Unit,
+    onPerfil: () -> Unit
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -359,7 +364,13 @@ private fun EncabezadoAdministrador(
                     fontWeight = FontWeight.Bold
                 )
             }
-            BotonCatalogo(texto = "Cerrar sesión", onClick = onSalir)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BotonPerfil(onClick = onPerfil)
+                BotonCatalogo(texto = "Cerrar sesión", onClick = onSalir)
+            }
         }
     }
 }
@@ -694,7 +705,8 @@ fun AdministradorExpandidaPreview() {
             onAceptarCuenta = {},
             onRechazarCuenta = {},
             onActualizar = {},
-            onSalir = {}
+            onSalir = {},
+            onPerfil = {}
         )
     }
 }
@@ -717,7 +729,8 @@ fun AdministradorCompactaPreview() {
             onAceptarCuenta = {},
             onRechazarCuenta = {},
             onActualizar = {},
-            onSalir = {}
+            onSalir = {},
+            onPerfil = {}
         )
     }
 }

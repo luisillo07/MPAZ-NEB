@@ -50,6 +50,7 @@ import com.example.mpaz_real_real.ui.components.DialogoAviso
 import com.example.mpaz_real_real.ui.components.DialogoError
 import com.example.mpaz_real_real.ui.utils.colorTextoEstado
 import androidx.compose.runtime.LaunchedEffect
+import com.example.mpaz_real_real.ui.components.BotonPerfil
 
 @Composable
 fun AsignacionesScreen(
@@ -89,10 +90,16 @@ fun AsignacionesScreen(
                 .padding(innerPadding)
         ) {
             EncabezadoAsistente(titulo = "Asignaciones") {
-                BotonCatalogo(
-                    texto = "Cerrar sesión",
-                    onClick = { confirmarSalida = true }
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    BotonPerfil(onClick = { navController.navigate(Screen.MiPerfil.route) })
+                    BotonCatalogo(
+                        texto = "Cerrar sesión",
+                        onClick = { confirmarSalida = true }
+                    )
+                }
             }
 
             LazyColumn(

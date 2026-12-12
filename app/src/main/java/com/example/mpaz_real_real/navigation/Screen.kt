@@ -16,4 +16,5 @@ sealed class Screen(val route: String) {
     data object SeleccionarActividad : Screen("seleccionar_actividad_page")
     data object AsignarActividad : Screen("asignar_actividad_page")
     data object Administrador : Screen("administrador_page")
+    data object MiPerfil : Screen("mi_perfil_page")
 }

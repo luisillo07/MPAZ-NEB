@@ -24,6 +24,7 @@ import com.example.mpaz_real_real.viewmodel.LoginViewModel
 import com.example.mpaz_real_real.viewmodel.ActividadViewModel
 import com.example.mpaz_real_real.viewmodel.CatalogoViewModel
 import com.example.mpaz_real_real.ui.screen.AdministradorScreen
+import com.example.mpaz_real_real.ui.screen.MiPerfilScreen
 
 @Composable
 fun AppNavigation() {
@@ -85,6 +86,9 @@ fun AppNavigation() {
         }
         composable(Screen.Administrador.route) {
             AdministradorScreen(navController = navController, viewModel = loginViewModel)
+        }
+        composable(Screen.MiPerfil.route) {
+            MiPerfilScreen(navController = navController, viewModel = loginViewModel)
         }
     }
 }

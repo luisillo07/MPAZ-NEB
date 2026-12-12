@@ -25,6 +25,7 @@ import com.example.mpaz_real_real.model.RegistroUiState
 import com.example.mpaz_real_real.data.local.dao.AsignacionDao
 import com.example.mpaz_real_real.data.model.SolicitudCuentaResponse
 import com.example.mpaz_real_real.model.Estudiante
+import com.example.mpaz_real_real.model.PerfilUiState
 
 open class LoginViewModel(
     application: Application
@@ -106,6 +107,7 @@ open class LoginViewModel(
 
         viewModelScope.launch {
             var mensajeError = "Usuario o contraseña incorrectos"
+            var aliasApi = ""
             val usuarioEncontrado = try {
                 val respuesta = usuarioRepository.ingresar(estadoActual.usuario, estadoActual.contrasenia)
                 val usuarioApi = UsuarioEntity(
@@ -114,6 +116,7 @@ open class LoginViewModel(
                     tipoUsuario = respuesta.tipoUsuario
                 )
                 usuarioDao.insertar(usuarioApi)
+                aliasApi = respuesta.alias ?: ""
                 usuarioApi
             } catch (e: HttpException) {
                 when (e.code()) {
@@ -158,7 +161,14 @@ open class LoginViewModel(
                 }
 
                 delay(1500)
-                _state.update { LoginUiState(usuarioSesion = usuarioEncontrado.usuario, administrador = it.administrador) }
+                _state.update {
+                    LoginUiState(
+                        usuarioSesion = usuarioEncontrado.usuario,
+                        tipoSesion = usuarioEncontrado.tipoUsuario,
+                        aliasSesion = aliasApi,
+                        administrador = it.administrador
+                    )
+                }
             }
         }
     }
@@ -541,5 +551,120 @@ open class LoginViewModel(
         _state.update {
             it.copy(administrador = it.administrador.copy(mensajeExito = null, mensajeError = null))
         }
+    }
+
+    fun abrirPerfil() {
+        _state.update { it.copy(perfil = PerfilUiState(alias = it.aliasSesion)) }
+    }
+
+    fun perfilAliasChanged(alias: String) {
+        _state.update {
+            it.copy(perfil = it.perfil.copy(alias = alias, errorAlias = null, errorServidor = null))
+        }
+    }
+
+    fun perfilActualChanged(contrasenia: String) {
+        _state.update {
+            it.copy(perfil = it.perfil.copy(contraseniaActual = contrasenia, errorActual = null, errorServidor = null))
+        }
+    }
+
+    fun perfilNuevaChanged(contrasenia: String) {
+        _state.update {
+            it.copy(perfil = it.perfil.copy(nuevaContrasenia = contrasenia, errorNueva = null, errorRepetir = null, errorServidor = null))
+        }
+    }
+
+    fun perfilRepetirChanged(contrasenia: String) {
+        _state.update {
+            it.copy(perfil = it.perfil.copy(repetirContrasenia = contrasenia, errorRepetir = null, errorServidor = null))
+        }
+    }
+
+    fun validarPerfil(): Boolean {
+        val perfil = _state.value.perfil
+        val errorAlias = if (perfil.alias.isBlank()) "Ingresa cómo quieres que te llamen" else null
+        val errorActual = if (perfil.contraseniaActual.isBlank()) "Ingresa tu contraseña actual" else null
+        val errorNueva = if (perfil.nuevaContrasenia.isNotBlank() && perfil.nuevaContrasenia.length < 4) {
+            "Debe tener al menos 4 caracteres"
+        } else {
+            null
+        }
+        val errorRepetir = if (perfil.nuevaContrasenia.isNotBlank() && perfil.repetirContrasenia != perfil.nuevaContrasenia) {
+            "Las contraseñas no coinciden"
+        } else {
+            null
+        }
+
+        _state.update {
+            it.copy(
+                perfil = it.perfil.copy(
+                    errorAlias = errorAlias,
+                    errorActual = errorActual,
+                    errorNueva = errorNueva,
+                    errorRepetir = errorRepetir
+                )
+            )
+        }
+
+        return errorAlias == null && errorActual == null && errorNueva == null && errorRepetir == null
+    }
+
+    fun guardarPerfil() {
+        if (!validarPerfil()) return
+
+        val estadoActual = _state.value
+        val perfil = estadoActual.perfil
+        val nueva = if (perfil.nuevaContrasenia.isBlank()) null else perfil.nuevaContrasenia
+
+        viewModelScope.launch {
+            try {
+                val respuesta = usuarioRepository.actualizarPerfil(
+                    usuario = estadoActual.usuarioSesion,
+                    contraseniaActual = perfil.contraseniaActual,
+                    alias = perfil.alias,
+                    contraseniaNueva = nueva
+                )
+                if (nueva != null) {
+                    try {
+                        usuarioDao.insertar(
+                            UsuarioEntity(usuario = respuesta.usuario, contrasenia = nueva, tipoUsuario = respuesta.tipoUsuario)
+                        )
+                    } catch (e: Exception) {
+                        println("La contraseña nueva no se pudo guardar en Room: ${e.localizedMessage}")
+                    }
+                }
+                _state.update {
+                    it.copy(
+                        aliasSesion = respuesta.alias ?: perfil.alias,
+                        perfil = it.perfil.copy(
+                            contraseniaActual = "",
+                            nuevaContrasenia = "",
+                            repetirContrasenia = "",
+                            guardado = true
+                        )
+                    )
+                }
+            } catch (e: HttpException) {
+                _state.update {
+                    when (e.code()) {
+                        409 -> it.copy(perfil = it.perfil.copy(errorActual = "La contraseña actual no es correcta"))
+                        404 -> it.copy(perfil = it.perfil.copy(errorServidor = "Tu cuenta no está en el servidor"))
+                        else -> it.copy(
+                            perfil = it.perfil.copy(errorServidor = "El servidor tuvo un problema (error ${e.code()}). Inténtalo de nuevo.")
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                println("Error al guardar el perfil: ${e.localizedMessage}")
+                _state.update {
+                    it.copy(perfil = it.perfil.copy(errorServidor = "No hay conexión con el servidor. Inténtalo de nuevo."))
+                }
+            }
+        }
+    }
+
+    fun cerrarAvisoPerfil() {
+        _state.update { it.copy(perfil = it.perfil.copy(guardado = false)) }
     }
 }

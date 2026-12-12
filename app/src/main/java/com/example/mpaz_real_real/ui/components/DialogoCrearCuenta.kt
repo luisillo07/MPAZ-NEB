@@ -30,6 +30,7 @@ import com.example.mpaz_real_real.ui.theme.Beige
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.mpaz_real_real.ui.theme.Mpaz_real_realTheme
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.layout.fillMaxHeight
 
 private val cursosEstudiante = listOf("Sin curso", "1.º básico", "2.º básico", "3.º básico", "4.º básico")
 
@@ -47,7 +48,7 @@ fun DialogoCrearCuenta(
     horizontal: Boolean = false
 ) {
     val forma = RoundedCornerShape(32.dp)
-    val anchoVentana = if (horizontal) Modifier.fillMaxWidth(0.6f) else Modifier.fillMaxWidth()
+    val tamanioVentana = if (horizontal) Modifier.fillMaxWidth(0.6f).fillMaxHeight(0.8f) else Modifier.fillMaxWidth()
 
     Dialog(
         onDismissRequest = onCancelar,
@@ -56,7 +57,7 @@ fun DialogoCrearCuenta(
         Surface(
             color = Beige,
             shape = forma,
-            modifier = anchoVentana.border(width = 1.dp, color = Color.Black, shape = forma)
+            modifier = tamanioVentana.border(width = 1.dp, color = Color.Black, shape = forma)
         ) {
             Column(
                 modifier = Modifier

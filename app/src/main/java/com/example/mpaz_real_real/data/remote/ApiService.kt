@@ -17,6 +17,7 @@ import com.example.mpaz_real_real.data.model.UsuarioResponse
 import com.example.mpaz_real_real.data.model.SolicitudCuentaRequest
 import com.example.mpaz_real_real.data.model.SolicitudCuentaResponse
 import com.example.mpaz_real_real.data.model.AsignarRolRequest
+import com.example.mpaz_real_real.data.model.PerfilRequest
 
 interface ApiService {
     @GET("/api/actividad")
@@ -45,6 +46,9 @@ interface ApiService {
 
     @POST("/api/usuario/login")
     suspend fun ingresar(@Body login: LoginRequest): UsuarioResponse
+
+    @PUT("/api/usuario/{usuario}/perfil")
+    suspend fun actualizarPerfil(@Path("usuario") usuario: String, @Body perfil: PerfilRequest): UsuarioResponse
 
     @POST("/api/solicitud")
     suspend fun crearSolicitud(@Body solicitud: SolicitudRequest): SolicitudResponse

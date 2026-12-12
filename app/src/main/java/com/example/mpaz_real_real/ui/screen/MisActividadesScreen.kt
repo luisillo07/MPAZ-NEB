@@ -41,6 +41,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.example.mpaz_real_real.ui.components.BotonPerfil
+import androidx.compose.ui.Alignment
 
 @Composable
 fun MisActividadesScreen(
@@ -129,7 +131,15 @@ fun MisActividadesScreen(
             EncabezadoAsistente(
                 titulo = "Mis actividades",
                 etiqueta = "ESTUDIANTE",
-                derecha = { BotonCatalogo("Cerrar sesión", { confirmarSalida = true }) }
+                derecha = {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        BotonPerfil(onClick = { navController.navigate(Screen.MiPerfil.route) })
+                        BotonCatalogo("Cerrar sesión", { confirmarSalida = true })
+                    }
+                }
             )
             if (medidas.expandida) {
                 Row(

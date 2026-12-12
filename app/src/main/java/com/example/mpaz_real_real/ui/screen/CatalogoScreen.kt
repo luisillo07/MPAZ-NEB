@@ -63,6 +63,7 @@ import com.example.mpaz_real_real.ui.utils.colorNumeroResumen
 import com.example.mpaz_real_real.ui.utils.obtenerMedidasAsistente
 import com.example.mpaz_real_real.viewmodel.CatalogoViewModel
 import kotlinx.coroutines.delay
+import com.example.mpaz_real_real.ui.components.BotonPerfil
 
 private val ANCHO_FILTRO = 150.dp
 
@@ -156,7 +157,13 @@ fun CatalogoScreen(
                 titulo = "Catálogo",
                 etiqueta = "ADMINISTRACIÓN PEDAGÓGICA",
                 derecha = {
-                    BotonCatalogo("Cerrar sesión", { confirmarSalida = true })
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        BotonPerfil(onClick = { navController.navigate(Screen.MiPerfil.route) })
+                        BotonCatalogo("Cerrar sesión", { confirmarSalida = true })
+                    }
                 }
             )
 
