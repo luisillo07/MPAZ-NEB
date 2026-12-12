@@ -10,6 +10,17 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 
 class CatalogoUiStateTest : StringSpec({
+    val actividad = actividadesIniciales.first()
+    val preguntas = listOf(
+        Pregunta(actividadCodigo = actividad.codigo, correcta = 0),
+        Pregunta(actividadCodigo = actividad.codigo, correcta = 1),
+        Pregunta(actividadCodigo = actividad.codigo, correcta = 2)
+    )
+    fun asignacion(estado: String, abierto: Boolean) =
+        Asignacion("123456", "EST-001", actividad.codigo, "asistente1", "", estado, 0L, 30, null, abierto, "")
+    fun respuesta(numero: Int, elegida: Int, intentos: Int) =
+        RespuestaEntregada("r$numero", "123456", numero, elegida, intentos)
+
     "sin filtros, el Catálogo debe mostrar todas las actividades" {
         val estado = CatalogoUiState(actividades = actividadesIniciales)
         estado.actividadesVisibles shouldContainExactly actividadesIniciales
@@ -78,5 +89,35 @@ class CatalogoUiStateTest : StringSpec({
         estado.opcionesCursoAsistente shouldContainExactly listOf("Todos", "2.º básico")
         estado.opcionesDificultadAsistente shouldContainExactly listOf("Todos", "Fácil", "Medio")
         estado.opcionesContenidoAsistente shouldContainExactly listOf("Todos", "Comprensión lectora", "Adición y sustracción hasta 100")
+    }
+
+    "el resultado de la asignación revisada sale del estado" {
+        val respuestas = listOf(respuesta(1, 0, 2), respuesta(2, 0, 2), respuesta(3, -1, 2))
+        val enCurso = CatalogoUiState(
+            actividades = listOf(actividad),
+            preguntas = preguntas,
+            asistente = AsistenteUiState(
+                asignaciones = listOf(asignacion("en desarrollo", true)),
+                respuestas = respuestas,
+                codigoAsignacionRevision = "123456"
+            )
+        )
+        val r = enCurso.resultadoRevisado!!
+        r.aciertos shouldBe 1
+        r.errores shouldBe 1
+        r.noRespondidas shouldBe 1
+        r.intentosUsados shouldBe 2
+        r.terminada shouldBe false
+        r.erroresMostrados shouldBe 1
+        val terminada = enCurso.copy(asistente = enCurso.asistente.copy(asignaciones = listOf(asignacion("finalizada", false))))
+        terminada.resultadoRevisado!!.erroresMostrados shouldBe 2
+        CatalogoUiState().resultadoRevisado shouldBe null
+    }
+
+    "los conteos de asignaciones salen del estado" {
+        val a = AsistenteUiState(asignaciones = listOf(asignacion("pendiente", false), asignacion("pendiente", false), asignacion("en desarrollo", true), asignacion("finalizada", false)))
+        a.pendientes shouldBe 2
+        a.enDesarrollo shouldBe 1
+        a.finalizadas shouldBe 1
     }
 })
