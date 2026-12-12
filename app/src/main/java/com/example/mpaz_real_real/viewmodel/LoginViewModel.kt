@@ -211,6 +211,7 @@ open class LoginViewModel(
         val errorNueva = when {
             recuperar.nuevaContrasenia.isBlank() -> "Ingresa la nueva contraseña"
             recuperar.nuevaContrasenia.length < 4 -> "Debe tener al menos 4 caracteres"
+            recuperar.nuevaContrasenia.length > 30 -> "Puede tener hasta 30 caracteres"
             else -> null
         }
 
@@ -324,14 +325,21 @@ open class LoginViewModel(
             registro.usuario.isBlank() -> "Ingresa un usuario"
             registro.usuario.contains(" ") -> "El usuario no puede tener espacios"
             registro.usuario.length < 4 -> "Debe tener al menos 4 caracteres"
+            registro.usuario.length > 50 -> "Puede tener hasta 50 caracteres"
             else -> null
         }
 
-        val errorAlias = if (registro.alias.isBlank()) "Ingresa cómo quieres que te llamen" else null
+        val errorAlias = when {
+            registro.alias.isBlank() -> "Ingresa cómo quieres que te llamen"
+            registro.alias.count { it.isLetter() } < 4 -> "Debe tener al menos 4 letras"
+            registro.alias.trim().length > 50 -> "Puede tener hasta 50 caracteres"
+            else -> null
+        }
 
         val errorContrasenia = when {
             registro.contrasenia.isBlank() -> "Ingresa una contraseña"
             registro.contrasenia.length < 4 -> "Debe tener al menos 4 caracteres"
+            registro.contrasenia.length > 30 -> "Puede tener hasta 30 caracteres"
             else -> null
         }
 
@@ -341,7 +349,11 @@ open class LoginViewModel(
             else -> null
         }
 
-        val errorNombre = if (registro.nombre.isBlank() && registro.curso.isNotBlank()) "Escribe tu nombre o elige «Sin curso»" else null
+        val errorNombre = when {
+            registro.nombre.isBlank() && registro.curso.isNotBlank() -> "Escribe tu nombre o elige «Sin curso»"
+            registro.nombre.trim().length > 150 -> "Puede tener hasta 150 caracteres"
+            else -> null
+        }
 
         val errorCurso = if (registro.curso.isBlank() && registro.nombre.isNotBlank()) "Elige tu curso o borra el nombre" else null
 
@@ -583,12 +595,18 @@ open class LoginViewModel(
 
     fun validarPerfil(): Boolean {
         val perfil = _state.value.perfil
-        val errorAlias = if (perfil.alias.isBlank()) "Ingresa cómo quieres que te llamen" else null
+        val errorAlias = when {
+            perfil.alias.isBlank() -> "Ingresa cómo quieres que te llamen"
+            perfil.alias.count { it.isLetter() } < 4 -> "Debe tener al menos 4 letras"
+            perfil.alias.trim().length > 50 -> "Puede tener hasta 50 caracteres"
+            else -> null
+        }
         val errorActual = if (perfil.contraseniaActual.isBlank()) "Ingresa tu contraseña actual" else null
-        val errorNueva = if (perfil.nuevaContrasenia.isNotBlank() && perfil.nuevaContrasenia.length < 4) {
-            "Debe tener al menos 4 caracteres"
-        } else {
-            null
+        val errorNueva = when {
+            perfil.nuevaContrasenia.isBlank() -> null
+            perfil.nuevaContrasenia.length < 4 -> "Debe tener al menos 4 caracteres"
+            perfil.nuevaContrasenia.length > 30 -> "Puede tener hasta 30 caracteres"
+            else -> null
         }
         val errorRepetir = if (perfil.nuevaContrasenia.isNotBlank() && perfil.repetirContrasenia != perfil.nuevaContrasenia) {
             "Las contraseñas no coinciden"
@@ -622,7 +640,7 @@ open class LoginViewModel(
                 val respuesta = usuarioRepository.actualizarPerfil(
                     usuario = estadoActual.usuarioSesion,
                     contraseniaActual = perfil.contraseniaActual,
-                    alias = perfil.alias,
+                    alias = perfil.alias.trim(),
                     contraseniaNueva = nueva
                 )
                 if (nueva != null) {
@@ -636,7 +654,7 @@ open class LoginViewModel(
                 }
                 _state.update {
                     it.copy(
-                        aliasSesion = respuesta.alias ?: perfil.alias,
+                        aliasSesion = respuesta.alias ?: perfil.alias.trim(),
                         perfil = it.perfil.copy(
                             contraseniaActual = "",
                             nuevaContrasenia = "",
