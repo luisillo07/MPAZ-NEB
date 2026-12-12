@@ -487,6 +487,13 @@ open class LoginViewModel(
                 _state.update { it.copy(administrador = it.administrador.copy(cuentas = cuentas)) }
             } catch (e: Exception) {
                 println("Error al obtener las cuentas: ${e.localizedMessage}")
+                _state.update {
+                    it.copy(
+                        administrador = it.administrador.copy(
+                            mensajeError = "No hay conexión con el servidor. Revisa que la API esté encendida."
+                        )
+                    )
+                }
             }
         }
     }
@@ -512,6 +519,7 @@ open class LoginViewModel(
             try {
                 val respuesta = solicitudRepository.aceptarCuenta(cuenta.id, rol.lowercase())
                 val codigo = respuesta.codigoEstudiante
+                var fichaGuardada = true
                 if (codigo != null) {
                     try {
                         asignacionDao.insertarEstudiante(
@@ -519,10 +527,16 @@ open class LoginViewModel(
                         )
                     } catch (e: Exception) {
                         println("La ficha $codigo no se pudo guardar en Room: ${e.localizedMessage}")
+                        fichaGuardada = false
                     }
                 }
+                val texto = "Se creó la cuenta de ${cuenta.usuario} como ${rol.lowercase()}."
                 _state.update {
-                    it.copy(administrador = it.administrador.copy(mensajeExito = "Se creó la cuenta de ${cuenta.usuario} como ${rol.lowercase()}."))
+                    it.copy(
+                        administrador = it.administrador.copy(
+                            mensajeExito = if (fichaGuardada) texto else "$texto Pero su ficha no quedó guardada en este equipo."
+                        )
+                    )
                 }
             } catch (e: HttpException) {
                 _state.update {
@@ -643,6 +657,7 @@ open class LoginViewModel(
                     alias = perfil.alias.trim(),
                     contraseniaNueva = nueva
                 )
+                var guardadaEnEquipo = true
                 if (nueva != null) {
                     try {
                         usuarioDao.insertar(
@@ -650,7 +665,13 @@ open class LoginViewModel(
                         )
                     } catch (e: Exception) {
                         println("La contraseña nueva no se pudo guardar en Room: ${e.localizedMessage}")
+                        guardadaEnEquipo = false
                     }
+                }
+                val aviso = if (guardadaEnEquipo) {
+                    null
+                } else {
+                    "Se guardó en el servidor, pero no en este equipo. Sin conexión, entra con tu contraseña anterior."
                 }
                 _state.update {
                     it.copy(
@@ -659,6 +680,7 @@ open class LoginViewModel(
                             contraseniaActual = "",
                             nuevaContrasenia = "",
                             repetirContrasenia = "",
+                            errorServidor = aviso,
                             guardado = true
                         )
                     )

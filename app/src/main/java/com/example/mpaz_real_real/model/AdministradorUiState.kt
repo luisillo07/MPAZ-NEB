@@ -11,4 +11,13 @@ data class AdministradorUiState(
     val cargando: Boolean = false,
     val mensajeError: String? = null,
     val mensajeExito: String? = null
-)
+) {
+    fun traeFicha(cuenta: SolicitudCuentaResponse): Boolean =
+        !cuenta.nombre.isNullOrBlank() && !cuenta.curso.isNullOrBlank()
+
+    fun rolesPara(cuenta: SolicitudCuentaResponse): List<String> =
+        if (traeFicha(cuenta)) listOf("Estudiante", "Docente", "Asistente") else listOf("Docente", "Asistente")
+
+    fun errorRol(cuenta: SolicitudCuentaResponse): String? =
+        if (cuentaSinRol == cuenta.id) "Elige un rol" else null
+}

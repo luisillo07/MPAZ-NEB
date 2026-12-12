@@ -272,9 +272,7 @@ fun AdministradorContenido(
                 } else if (expandida) {
                     item {
                         TablaCuentas(
-                            cuentas = estado.cuentas,
-                            rolesElegidos = estado.rolesElegidos,
-                            cuentaSinRol = estado.cuentaSinRol,
+                            estado = estado,
                             onElegirRol = onElegirRol,
                             onAceptar = onAceptarCuenta,
                             onRechazar = onRechazarCuenta
@@ -285,7 +283,8 @@ fun AdministradorContenido(
                         TarjetaCuenta(
                             cuenta = cuenta,
                             rol = estado.rolesElegidos[cuenta.id],
-                            errorRol = errorRol(cuenta, estado.cuentaSinRol),
+                            opciones = estado.rolesPara(cuenta),
+                            errorRol = estado.errorRol(cuenta),
                             onElegirRol = { rol -> onElegirRol(cuenta, rol) },
                             onAceptar = { onAceptarCuenta(cuenta) },
                             onRechazar = { onRechazarCuenta(cuenta) }
@@ -526,12 +525,8 @@ private fun BotonAccion(
     }
 }
 
-private fun traeFicha(cuenta: SolicitudCuentaResponse): Boolean {
-    return !cuenta.nombre.isNullOrBlank() && !cuenta.curso.isNullOrBlank()
-}
-
 private fun textoFicha(cuenta: SolicitudCuentaResponse): String {
-    return if (traeFicha(cuenta)) "${cuenta.nombre} · ${cuenta.curso}" else "No indicó"
+    return "${textoNombre(cuenta)} · ${textoCurso(cuenta)}"
 }
 
 private fun textoNombre(cuenta: SolicitudCuentaResponse): String {
@@ -542,19 +537,9 @@ private fun textoCurso(cuenta: SolicitudCuentaResponse): String {
     return if (cuenta.curso.isNullOrBlank()) "No indicó" else cuenta.curso
 }
 
-private fun rolesPara(cuenta: SolicitudCuentaResponse): List<String> {
-    return if (traeFicha(cuenta)) listOf("Estudiante", "Docente", "Asistente") else listOf("Docente", "Asistente")
-}
-
-private fun errorRol(cuenta: SolicitudCuentaResponse, cuentaSinRol: Int?): String? {
-    return if (cuentaSinRol == cuenta.id) "Elige un rol" else null
-}
-
 @Composable
 private fun TablaCuentas(
-    cuentas: List<SolicitudCuentaResponse>,
-    rolesElegidos: Map<Int, String>,
-    cuentaSinRol: Int?,
+    estado: AdministradorUiState,
     onElegirRol: (SolicitudCuentaResponse, String) -> Unit,
     onAceptar: (SolicitudCuentaResponse) -> Unit,
     onRechazar: (SolicitudCuentaResponse) -> Unit
@@ -582,7 +567,7 @@ private fun TablaCuentas(
                 TextoColumna("Rol", Modifier.weight(1.3f), negrita = true)
                 TextoColumna("Acciones", Modifier.weight(1.3f), negrita = true)
             }
-            cuentas.forEach { cuenta ->
+            estado.cuentas.forEach { cuenta ->
                 LineaNegra()
                 Row(
                     modifier = Modifier
@@ -595,11 +580,11 @@ private fun TablaCuentas(
                     TextoColumna(textoNombre(cuenta), Modifier.weight(1.1f))
                     TextoColumna(textoCurso(cuenta), Modifier.weight(0.9f))
                     CampoDesplegable(
-                        valor = rolesElegidos[cuenta.id] ?: "Elegir rol",
-                        opciones = rolesPara(cuenta),
+                        valor = estado.rolesElegidos[cuenta.id] ?: "Elegir rol",
+                        opciones = estado.rolesPara(cuenta),
                         onElegir = { rol -> onElegirRol(cuenta, rol) },
                         etiqueta = "Rol",
-                        error = errorRol(cuenta, cuentaSinRol),
+                        error = estado.errorRol(cuenta),
                         modifier = Modifier
                             .weight(1.3f)
                             .padding(end = 12.dp)
@@ -621,6 +606,7 @@ private fun TablaCuentas(
 private fun TarjetaCuenta(
     cuenta: SolicitudCuentaResponse,
     rol: String?,
+    opciones: List<String>,
     errorRol: String?,
     onElegirRol: (String) -> Unit,
     onAceptar: () -> Unit,
@@ -646,7 +632,7 @@ private fun TarjetaCuenta(
             LineaNegra()
             CampoDesplegable(
                 valor = rol ?: "Elegir rol",
-                opciones = rolesPara(cuenta),
+                opciones = opciones,
                 onElegir = onElegirRol,
                 etiqueta = "Rol",
                 error = errorRol,
