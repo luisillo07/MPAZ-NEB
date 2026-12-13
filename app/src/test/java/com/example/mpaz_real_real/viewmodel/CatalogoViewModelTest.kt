@@ -74,7 +74,7 @@ class CatalogoViewModelTest : StringSpec({
     beforeTest { Dispatchers.setMain(UnconfinedTestDispatcher()) }
     afterTest { Dispatchers.resetMain() }
 
-    fun llenarNueva(viewModel: CatalogoViewModel, codigo: String = "LEC-090", estado: String = "Disponible") {
+    fun llenarNueva(viewModel: CatalogoViewModel, codigo: String = "LEC-004", estado: String = "Disponible") {
         viewModel.onAgregarClick()
         viewModel.onFormCodigoChange(codigo)
         viewModel.onFormNombreChange("Nueva")
@@ -158,8 +158,8 @@ class CatalogoViewModelTest : StringSpec({
     "un borrador incompleto no se puede activar y el aviso dice qué falta" {
         val viewModel = catalogoViewModelDePrueba(MocksCatalogo())
         viewModel.onCambiarEstado("LEC-003")
-        viewModel.state.value.mensajeError shouldBe "Error: Falta decidir el curso, el contenido, el objetivo pedagógico, " +
-                "la dificultad, las instrucciones, la cantidad de preguntas y los intentos permitidos"
+        viewModel.state.value.mensajeError shouldBe "Falta decidir el curso, el contenido, el objetivo pedagógico, " +
+                "la dificultad, las instrucciones, la cantidad de preguntas y los intentos permitidos."
         viewModel.onCerrarMensaje()
         viewModel.state.value.mensajeError shouldBe null
     }
@@ -169,14 +169,21 @@ class CatalogoViewModelTest : StringSpec({
         coEvery { m.dao.actualizar(any()) } throws RuntimeException("base cerrada")
         val viewModel = catalogoViewModelDePrueba(m)
         viewModel.onCambiarEstado("LEC-001")
-        viewModel.state.value.mensajeError shouldBe null
+        viewModel.state.value.mensajeError shouldBe "No se pudo cambiar el estado de la actividad. Inténtalo de nuevo."
     }
 
     "el formulario debe pedir la pregunta completa y respetar la cantidad indicada" {
         val viewModel = catalogoViewModelDePrueba(MocksCatalogo())
         viewModel.onAgregarClick()
         viewModel.onAgregarPregunta()
-        viewModel.state.value.formulario.errores.nuevaPregunta shouldBe "Completa la pregunta, las tres alternativas y marca la correcta."
+        viewModel.state.value.formulario.errores.nuevaPregunta shouldBe "Escribe la pregunta."
+        viewModel.state.value.formulario.errores.nuevaAlternativaA shouldBe "Escribe la alternativa A."
+        viewModel.state.value.formulario.errores.nuevaAlternativaB shouldBe "Escribe la alternativa B."
+        viewModel.state.value.formulario.errores.nuevaAlternativaC shouldBe "Escribe la alternativa C."
+        viewModel.state.value.formulario.errores.nuevaCorrecta shouldBe "Marca cuál es la alternativa correcta."
+        viewModel.onNuevaAlternativaBChange("b")
+        viewModel.state.value.formulario.errores.nuevaAlternativaB shouldBe null
+        viewModel.state.value.formulario.errores.nuevaPregunta shouldBe "Escribe la pregunta."
         llenarNueva(viewModel)
         viewModel.state.value.formulario.preguntas.size shouldBe 1
         viewModel.onNuevaPreguntaChange("¿Otra?")
@@ -185,8 +192,9 @@ class CatalogoViewModelTest : StringSpec({
         viewModel.onNuevaAlternativaCChange("c")
         viewModel.onNuevaCorrectaChange(1)
         viewModel.onAgregarPregunta()
-        viewModel.state.value.formulario.errores.cantidadPreguntas shouldBe "Ya agregaste las 1 preguntas indicadas. Aumenta la cantidad para agregar más."
+        viewModel.state.value.formulario.errores.agregarPregunta shouldBe "Ya agregaste las 1 preguntas indicadas. Aumenta la cantidad para agregar más."
         viewModel.onFormCantidadPreguntasChange("2")
+        viewModel.state.value.formulario.errores.agregarPregunta shouldBe null
         viewModel.onAgregarPregunta()
         viewModel.state.value.formulario.preguntas.size shouldBe 2
         viewModel.onQuitarPregunta(0)
@@ -200,22 +208,23 @@ class CatalogoViewModelTest : StringSpec({
         viewModel.state.value.mensajeError shouldBe "Vuelve a iniciar sesión."
     }
 
-    "guardar debe validar el identificador y los números" {
+    "guardar debe validar el módulo, el identificador automático y los números" {
         val viewModel = catalogoViewModelDePrueba(MocksCatalogo())
-        llenarNueva(viewModel, codigo = "")
+        viewModel.onAgregarClick()
         viewModel.onGuardarFormulario("docente") shouldBe false
-        viewModel.state.value.formulario.errores.codigo shouldBe "Completa este campo."
-        viewModel.onFormCodigoChange("ABC")
-        viewModel.onGuardarFormulario("docente")
-        viewModel.state.value.formulario.errores.codigo shouldBe "Usa el formato LEC-### o MAT-### (por ejemplo, LEC-001)."
-        viewModel.onFormCodigoChange("MAT-090")
-        viewModel.onGuardarFormulario("docente")
-        viewModel.state.value.formulario.errores.codigo shouldBe "Para Lectura usa LEC-### y para Matemática usa MAT-###."
-        viewModel.onFormCodigoChange("LEC-001")
+        viewModel.state.value.formulario.errores.modulo shouldBe "Elige un módulo."
+        viewModel.state.value.formulario.errores.codigo shouldBe null
+        viewModel.onFormModuloChange("Lectura")
+        viewModel.state.value.formulario.codigo shouldBe "LEC-004"
+        viewModel.state.value.formulario.errores.modulo shouldBe null
+        viewModel.onFormModuloChange("Matemática")
+        viewModel.state.value.formulario.codigo shouldBe "MAT-002"
+        llenarNueva(viewModel)
+        viewModel.state.value.formulario.codigo shouldBe "LEC-004"
         viewModel.onFormIntentosPermitidosChange("0")
         viewModel.onFormCantidadPreguntasChange("3")
-        viewModel.onGuardarFormulario("docente")
-        viewModel.state.value.formulario.errores.codigo shouldBe "Este identificador ya existe."
+        viewModel.onGuardarFormulario("docente") shouldBe false
+        viewModel.state.value.formulario.errores.camposConError shouldBe listOf("la cantidad de preguntas", "los intentos permitidos")
         viewModel.state.value.formulario.errores.intentosPermitidos shouldBe "Ingresa un número entero mayor que 0."
         viewModel.state.value.formulario.errores.cantidadPreguntas shouldBe "Indicaste 3 preguntas, pero hay 1. Agrega o quita preguntas."
         viewModel.onFormCantidadPreguntasChange("tres")
@@ -223,14 +232,65 @@ class CatalogoViewModelTest : StringSpec({
         viewModel.state.value.formulario.errores.cantidadPreguntas shouldBe "Ingresa un número entero mayor que 0."
     }
 
+    "el formulario sabe si hay cambios sin guardar" {
+        val viewModel = catalogoViewModelDePrueba(MocksCatalogo())
+        viewModel.onAgregarClick()
+        viewModel.state.value.hayCambios shouldBe false
+        viewModel.onFormNombreChange("Nueva")
+        viewModel.state.value.hayCambios shouldBe true
+        viewModel.onEditarClick(actividadesIniciales.first { it.codigo == "LEC-002" })
+        viewModel.state.value.hayCambios shouldBe false
+        viewModel.onGuardarFormulario("docente")
+        viewModel.state.value.hayCambios shouldBe false
+    }
+
+    "desactivar pide confirmación y se puede cancelar" {
+        val m = MocksCatalogo()
+        val viewModel = catalogoViewModelDePrueba(m)
+        val disponible = actividadesIniciales.first { it.estado == "disponible" }
+        viewModel.onEstadoClick(disponible)
+        viewModel.state.value.actividadPorDesactivar?.codigo shouldBe disponible.codigo
+        viewModel.onCancelarDesactivar()
+        viewModel.state.value.codigoPorDesactivar shouldBe null
+        coVerify(exactly = 0) { m.dao.actualizar(any()) }
+        viewModel.onEstadoClick(disponible)
+        viewModel.onConfirmarDesactivar()
+        viewModel.state.value.codigoPorDesactivar shouldBe null
+        coVerify { m.dao.actualizar(match { it.codigo == disponible.codigo && it.estado == "desactivada" }) }
+    }
+
+    "el filtro por estado y la búsqueda del catálogo quedan en el estado" {
+        val viewModel = catalogoViewModelDePrueba(MocksCatalogo())
+        viewModel.onFiltroCatalogoClick("borrador")
+        viewModel.state.value.actividadesVisibles.all { it.estado == "borrador" } shouldBe true
+        viewModel.state.value.hayFiltros shouldBe true
+        viewModel.onFiltroCatalogoClick("borrador")
+        viewModel.state.value.filtroEstado shouldBe ""
+        viewModel.onBusquedaChange("lec-002")
+        viewModel.state.value.actividadesVisibles.map { it.codigo } shouldBe listOf("LEC-002")
+        viewModel.reiniciarFiltros()
+        viewModel.state.value.busqueda shouldBe ""
+        viewModel.state.value.hayFiltros shouldBe false
+    }
+
+    "si Room falla al eliminar, se avisa en pantalla" {
+        val m = MocksCatalogo()
+        coEvery { m.dao.borrarActividad(any()) } throws RuntimeException("base cerrada")
+        val viewModel = catalogoViewModelDePrueba(m)
+        viewModel.onEliminarClick(actividadesIniciales.first { it.codigo == "LEC-002" })
+        viewModel.onConfirmarEliminar()
+        viewModel.state.value.mensajeError shouldBe "No se pudo eliminar la actividad. Inténtalo de nuevo."
+        viewModel.state.value.enviando shouldBe false
+    }
+
     "una actividad nueva completa debe guardarse en Room con sus preguntas" {
         val m = MocksCatalogo()
         val viewModel = catalogoViewModelDePrueba(m)
         llenarNueva(viewModel)
         viewModel.onGuardarFormulario("docente") shouldBe true
-        coVerify { m.dao.insertar(match { it.codigo == "LEC-090" && it.estado == "disponible" && it.docente == "docente" }) }
-        coVerify { m.dao.borrarPreguntasDe("LEC-090") }
-        coVerify { m.dao.insertarPregunta(match { it.actividadCodigo == "LEC-090" && it.enunciado == "¿Pregunta?" }) }
+        coVerify { m.dao.insertar(match { it.codigo == "LEC-004" && it.estado == "disponible" && it.docente == "docente" }) }
+        coVerify { m.dao.borrarPreguntasDe("LEC-004") }
+        coVerify { m.dao.insertarPregunta(match { it.actividadCodigo == "LEC-004" && it.enunciado == "¿Pregunta?" }) }
         viewModel.state.value.mensajeExito shouldBe "Actividad creada"
         viewModel.onCerrarMensajeExito()
         viewModel.state.value.mensajeExito shouldBe null
@@ -241,7 +301,7 @@ class CatalogoViewModelTest : StringSpec({
         val viewModel = catalogoViewModelDePrueba(m)
         llenarNueva(viewModel, estado = "Desactivada")
         viewModel.onGuardarFormulario("docente")
-        coVerify { m.dao.insertar(match { it.codigo == "LEC-090" && it.estado == "desactivada" }) }
+        coVerify { m.dao.insertar(match { it.codigo == "LEC-004" && it.estado == "desactivada" }) }
     }
 
     "sin estado elegido, la actividad se guarda como borrador" {
@@ -249,7 +309,7 @@ class CatalogoViewModelTest : StringSpec({
         val viewModel = catalogoViewModelDePrueba(m)
         llenarNueva(viewModel, estado = "")
         viewModel.onGuardarFormulario("docente")
-        coVerify { m.dao.insertar(match { it.codigo == "LEC-090" && it.estado == "borrador" }) }
+        coVerify { m.dao.insertar(match { it.codigo == "LEC-004" && it.estado == "borrador" }) }
         viewModel.state.value.mensajeExito shouldBe "Actividad creada como borrador porque faltan datos"
     }
 
@@ -259,7 +319,7 @@ class CatalogoViewModelTest : StringSpec({
         coEvery { m.dao.insertar(any()) } throws RuntimeException("base cerrada")
         llenarNueva(viewModel)
         viewModel.onGuardarFormulario("docente") shouldBe true
-        coVerify(exactly = 0) { m.dao.insertarPregunta(match { it.actividadCodigo == "LEC-090" }) }
+        coVerify(exactly = 0) { m.dao.insertarPregunta(match { it.actividadCodigo == "LEC-004" }) }
     }
 
     "editar debe cargar la actividad en el formulario y no dejar cambiar el módulo" {
@@ -312,15 +372,15 @@ class CatalogoViewModelTest : StringSpec({
 
     "una actividad nueva se guarda en Room y después se envía al servidor con POST y su pregunta" {
         val m = MocksCatalogo()
-        val nueva = actividadesIniciales.first().copy(codigo = "LEC-090", nombre = "Nueva")
-        coEvery { m.dao.buscar("LEC-090") } returns nueva
-        coEvery { m.dao.obtenerPreguntas("LEC-090") } returns listOf(Pregunta(actividadCodigo = "LEC-090", enunciado = "¿Pregunta?"))
+        val nueva = actividadesIniciales.first().copy(codigo = "LEC-004", nombre = "Nueva")
+        coEvery { m.dao.buscar("LEC-004") } returns nueva
+        coEvery { m.dao.obtenerPreguntas("LEC-004") } returns listOf(Pregunta(actividadCodigo = "LEC-004", enunciado = "¿Pregunta?"))
         val viewModel = catalogoViewModelDePrueba(m)
         llenarNueva(viewModel)
         viewModel.onGuardarFormulario("docente") shouldBe true
-        coVerify { m.dao.insertar(match { it.codigo == "LEC-090" }) }
+        coVerify { m.dao.insertar(match { it.codigo == "LEC-004" }) }
         coVerify { m.actividadRepository.crearActividad(nueva) }
-        coVerify { m.actividadRepository.crearPregunta(match { it.actividadCodigo == "LEC-090" && it.enunciado == "¿Pregunta?" }) }
+        coVerify { m.actividadRepository.crearPregunta(match { it.actividadCodigo == "LEC-004" && it.enunciado == "¿Pregunta?" }) }
         coVerify(exactly = 0) { m.actividadRepository.actualizarActividad(any(), any()) }
         viewModel.state.value.pendientes.size shouldBe 0
         viewModel.state.value.enviando shouldBe false
@@ -358,16 +418,16 @@ class CatalogoViewModelTest : StringSpec({
 
     "sin conexión al enviar, la actividad queda guardada en la tablet y pendiente" {
         val m = MocksCatalogo()
-        coEvery { m.dao.buscar("LEC-090") } returns actividadesIniciales.first().copy(codigo = "LEC-090")
+        coEvery { m.dao.buscar("LEC-004") } returns actividadesIniciales.first().copy(codigo = "LEC-004")
         coEvery { m.actividadRepository.crearActividad(any()) } throws IOException("Sin conexión")
         val viewModel = catalogoViewModelDePrueba(m)
         llenarNueva(viewModel)
         viewModel.onGuardarFormulario("docente") shouldBe true
-        coVerify { m.dao.insertar(match { it.codigo == "LEC-090" }) }
+        coVerify { m.dao.insertar(match { it.codigo == "LEC-004" }) }
         viewModel.state.value.mensajeExito shouldBe null
         viewModel.state.value.mensajeAlerta shouldBe "Actividad guardada en local. Reintenta guardarla en el servidor."
-        viewModel.state.value.pendientes shouldBe listOf("LEC-090")
-        viewModel.state.value.errorServidor shouldBe "No se pudo enviar LEC-090 porque no hay conexión con el servidor."
+        viewModel.state.value.pendientes shouldBe listOf("LEC-004")
+        viewModel.state.value.errorServidor shouldBe "No se pudo enviar LEC-004 porque no hay conexión con el servidor."
         viewModel.state.value.enviando shouldBe false
     }
 
@@ -391,13 +451,13 @@ class CatalogoViewModelTest : StringSpec({
 
     "si el servidor rechaza la actividad (error 400), queda pendiente con el número del error" {
         val m = MocksCatalogo()
-        coEvery { m.dao.buscar("LEC-090") } returns actividadesIniciales.first().copy(codigo = "LEC-090")
+        coEvery { m.dao.buscar("LEC-004") } returns actividadesIniciales.first().copy(codigo = "LEC-004")
         coEvery { m.actividadRepository.crearActividad(any()) } throws errorHttp(400)
         val viewModel = catalogoViewModelDePrueba(m)
         llenarNueva(viewModel)
         viewModel.onGuardarFormulario("docente")
-        viewModel.state.value.pendientes shouldBe listOf("LEC-090")
-        viewModel.state.value.errorServidor shouldBe "El servidor no aceptó LEC-090 (error 400)."
+        viewModel.state.value.pendientes shouldBe listOf("LEC-004")
+        viewModel.state.value.errorServidor shouldBe "El servidor no aceptó LEC-004 (error 400)."
         viewModel.state.value.mensajeAlerta shouldBe "Actividad guardada en local. Reintenta guardarla en el servidor."
         viewModel.onCerrarAlerta()
         viewModel.state.value.mensajeAlerta shouldBe null
@@ -492,7 +552,7 @@ class CatalogoViewModelTest : StringSpec({
 
     "mientras se envía al servidor, se ve la ventana de carga y un segundo toque no hace nada" {
         val m = MocksCatalogo()
-        coEvery { m.dao.buscar("LEC-090") } returns actividadesIniciales.first().copy(codigo = "LEC-090")
+        coEvery { m.dao.buscar("LEC-004") } returns actividadesIniciales.first().copy(codigo = "LEC-004")
         val viewModel = catalogoViewModelDePrueba(m)
         var cargaVisible = false
         var segundoGuardar = true
@@ -502,13 +562,13 @@ class CatalogoViewModelTest : StringSpec({
             viewModel.onCambiarEstado("LEC-001")
             viewModel.onEliminarClick(actividadesIniciales.first { it.codigo == "LEC-002" })
             viewModel.onReintentar()
-            ActividadResponse(5, "LEC-090")
+            ActividadResponse(5, "LEC-004")
         }
         llenarNueva(viewModel)
         viewModel.onGuardarFormulario("docente") shouldBe true
         cargaVisible shouldBe true
         segundoGuardar shouldBe false
-        coVerify(exactly = 1) { m.dao.insertar(match { it.codigo == "LEC-090" }) }
+        coVerify(exactly = 1) { m.dao.insertar(match { it.codigo == "LEC-004" }) }
         coVerify(exactly = 0) { m.dao.actualizar(any()) }
         viewModel.state.value.codigoPorEliminar shouldBe null
         coVerify(exactly = 1) { m.actividadRepository.obtenerActividades() }
@@ -591,10 +651,10 @@ class CatalogoViewModelTest : StringSpec({
         viewModel.state.value.asistente.formulario.errores.minutos shouldBe "Ingresa los minutos que durará la actividad."
         viewModel.onAsignarFechaChange("31-12-2099")
         viewModel.onAsignarClick("asistente1")
-        viewModel.state.value.asistente.formulario.errores.fecha shouldBe "La fecha está mal escrita o no existe. Escríbela como dd/mm/yyyy hh:mm"
+        viewModel.state.value.asistente.formulario.errores.fecha shouldBe "La fecha está mal escrita o no existe. Escríbela como dd/mm/aaaa hh:mm."
         viewModel.onAsignarFechaChange("31/02/2099 10:00")
         viewModel.onAsignarClick("asistente1")
-        viewModel.state.value.asistente.formulario.errores.fecha shouldBe "La fecha está mal escrita o no existe. Escríbela como dd/mm/yyyy hh:mm"
+        viewModel.state.value.asistente.formulario.errores.fecha shouldBe "La fecha está mal escrita o no existe. Escríbela como dd/mm/aaaa hh:mm."
         viewModel.onAsignarFechaChange("01/01/2020 10:00")
         viewModel.onAsignarClick("asistente1")
         viewModel.state.value.asistente.formulario.errores.fecha shouldBe "La hora límite ya pasó"
@@ -648,5 +708,16 @@ class CatalogoViewModelTest : StringSpec({
         llenarAsignacion(viewModel)
         viewModel.onAsignarClick("asistente1")
         viewModel.state.value.asistente.mensajeError shouldBe "No se pudo asignar la actividad. Inténtalo de nuevo."
+    }
+
+    "solo se elige una actividad disponible para asignar" {
+        val viewModel = catalogoViewModelDePrueba(MocksCatalogo())
+        val desactivada = actividadesIniciales.first().copy(codigo = "LEC-009", estado = "desactivada")
+        viewModel.onSeleccionarActividad(desactivada) shouldBe false
+        viewModel.state.value.asistente.codigoNoDisponible shouldBe "LEC-009"
+        viewModel.onCerrarNoDisponible()
+        viewModel.state.value.asistente.codigoNoDisponible shouldBe null
+        viewModel.onSeleccionarActividad(actividadesIniciales.first { it.codigo == "LEC-002" }) shouldBe true
+        viewModel.state.value.asistente.formulario.actividadCodigo shouldBe "LEC-002"
     }
 })
